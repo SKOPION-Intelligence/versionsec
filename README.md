@@ -89,24 +89,14 @@ JSON uses forgeguard.assessment.v1 with a packaged schema. SARIF 2.1.0 is schema
 
 Historical 0.2.2 before/after examples remain in examples/ for migration context. Current examples use the golden- prefix and are synthetic offline fixtures, not production scans.
 
-## Commercial hardening
+## Governance and independence
 
-SKOPION Intelligence offers a paid Hardening Report for authorized Gitea operators who want human review of bounded evidence, explicit limitations, prioritized findings, and a practical remediation plan.
-
-A Remediation Sprint is a separate engagement: scope and acceptance criteria are frozen first, changes begin only after explicit approval, and the result includes before/after verification. Scope expansion, third-party targets, and remote changes require separate written authorization.
-
-VersionSec remains usable as a free OSS CLI without a hosted account or control plane. Heavy SaaS and recurring monitoring are not offered at this stage.
-
-[Request a scoped VersionSec Hardening Report](mailto:contact@versionsec.com?subject=VersionSec%20Hardening%20Report)
+VersionSec is a free, standalone Apache-2.0 open-source CLI that runs locally without a hosted account, telemetry, control plane, or proprietary SaaS requirement. All finding rules, packaged schemas, and documentation are released openly under Apache-2.0.
 
 ## License
 
 Apache-2.0. See [LICENSE](https://github.com/SKOPION-Intelligence/versionsec/blob/main/LICENSE).
 
-Built and maintained by [SKOPION Intelligence](https://skopion.de).
-
 Maintained by [SKOPION Intelligence](https://github.com/SKOPION-Intelligence).
-
-VersionSec by SKOPION Intelligence
 
 Not affiliated with Gitea, Forgejo, Codeberg, GitHub, or GitLab.
