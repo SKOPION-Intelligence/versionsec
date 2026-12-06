@@ -9,6 +9,7 @@ FG-CONFIG-PRIVACY            Offline declared privacy
 FG-CONFIG-REGISTRATION       Offline declared registration
 FG-CONFIG-SIGNIN             Offline declared signin
 FG-CVE-27771                 gitea: CVE-2026-27771 version posture
+FG-CVE-60004                 gitea: CVE-2026-60004 version posture
 FG-CVE-78433                 gitea: CVE-2026-78433 version posture
 FG-FJ-TEMPLATE-20260910      forgejo: Template initialization security update version posture
 FG-HTTP                      Bounded transport/header observations

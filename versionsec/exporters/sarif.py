@@ -21,17 +21,28 @@ def to_sarif(result):
     for index, f in enumerate(findings):
         if f.status not in (Status.WARN, Status.FAIL):
             continue
-        fingerprint = hashlib.sha256(
-            (
-                result.target.url + "\0" + f.id + "\0" + data.get("policy", "legacy")
-            ).encode()
-        ).hexdigest()
+        catalog_meta = (
+            data.get("catalog") if isinstance(data.get("catalog"), dict) else {}
+        )
+        extra_meta = getattr(result, "metadata", None)
+        meta = extra_meta if isinstance(extra_meta, dict) else {}
+        runner_alias = meta.get("runner_alias") or catalog_meta.get("runner_alias")
+        fp_parts = [result.target.url, f.id, data.get("policy", "legacy")]
+        if runner_alias:
+            fp_parts.append(str(runner_alias))
+        fingerprint = hashlib.sha256("\0".join(fp_parts).encode()).hexdigest()
+        target_label = (
+            f"{result.target.url}#{runner_alias}" if runner_alias else result.target.url
+        )
         results.append(
             {
                 "ruleId": f.id,
                 "ruleIndex": index,
                 "level": "error" if f.status == Status.FAIL else "warning",
                 "message": {"text": f.rationale or f.title},
+                "locations": [
+                    {"logicalLocations": [{"name": target_label, "kind": "resource"}]}
+                ],
                 "partialFingerprints": {"versionsec/v1": fingerprint},
                 "properties": {
                     "evidence_state": f.evidence_state.value,

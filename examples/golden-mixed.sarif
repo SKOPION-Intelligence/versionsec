@@ -34,6 +34,16 @@
       "results": [
         {
           "level": "warning",
+          "locations": [
+            {
+              "logicalLocations": [
+                {
+                  "kind": "resource",
+                  "name": "https://synthetic.invalid/team"
+                }
+              ]
+            }
+          ],
           "message": {
             "text": "Only the named path statuses were observed. HTTP 200 may be a login page, proxy error or empty API; it does not prove data access. Unknown responses remain incomplete even alongside a warning."
           },
@@ -168,7 +178,7 @@
               }
             }
           ],
-          "version": "0.7.2"
+          "version": "0.7.3"
         }
       }
     }

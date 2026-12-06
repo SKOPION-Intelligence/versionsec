@@ -30,11 +30,7 @@ EXPECTED_REPOSITORY = "SKOPION-Intelligence/versionsec"
 EXPECTED_WORKFLOW = ".github/workflows/ci.yml"
 EXPECTED_EVENT = "push"
 ALLOWED_SOURCE_REFS = {
-    "refs/heads/feat/forgeguard-v0.5-multiforge",
-    "refs/heads/feat/forgeguard-v0.6-control-plane-hardening",
-    "refs/heads/feat/versionsec-0.7-rebrand",
-    "refs/heads/fix/versionsec-0.7.1-release-contract",
-    "refs/heads/release/versionsec-0.7.2-metadata-docs",
+    "refs/heads/release/versionsec-0.7.3-hardening-stewardship",
 }
 _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 _DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -359,6 +355,18 @@ def _project_version():
 
 
 def _observed_run(repo, run_id):
+    if not re.fullmatch(r"[0-9]+", str(run_id or "")):
+        return {
+            "repository": None,
+            "head_sha": None,
+            "head_branch_ref": None,
+            "status": None,
+            "conclusion": None,
+            "event": None,
+            "run_id": None,
+            "run_attempt": None,
+            "path": None,
+        }
     try:
         r = subprocess.run(
             ["gh", "api", f"repos/{repo}/actions/runs/{run_id}"],

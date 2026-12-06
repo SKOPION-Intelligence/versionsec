@@ -2,12 +2,12 @@
 
 Schema: forgeguard.assessment.v1 | Profile: standard | Policy: unspecified
 Score: N/A (N/A)
-Requests: 5; incomplete: FG-CVE-27771, FG-CVE-78433, FG-VER
+Requests: 5; incomplete: FG-CVE-27771, FG-CVE-60004, FG-CVE-78433, FG-VER
 Skipped by profile: FG-ROOT-HTTP
 
 Product and version provenance: {"declared\_product": "gitea", "declared\_version": null, "declared\_version\_marker": null, "normalized\_version": "99.0.0", "observed\_product\_marker": null, "observed\_version": "99.0.0", "product\_conflict": false, "product\_source": "operator-declared", "provider\_revision": "1", "support": "unsupported", "version\_conflict": false}
 
-Catalog: {"coverage": "Curated records only; absence is not evidence of safety.", "sha256": "9960f9fbc1384bf76d0974c668d0e5d40b463d0063641b620d543fb3e1cda2d9", "verified\_at": "2026-09-11", "version": "2026-09-11.1"}
+Catalog: {"coverage": "Curated records only; absence is not evidence of safety.", "sha256": "5789f8a070bd6c948cdc5386efe63104f78baf96d886e9e90b670e2ef83a046e", "verified\_at": "2026-12-06", "version": "2026-12-06.1"}
 
 ## FG-ANON — Allowlisted API HTTP responses
 pass | assessed | applicable
@@ -26,6 +26,15 @@ Expected: Version within the explicit fixed range for this advisory.
 Reason: Product/version conflict, unsupported syntax, or version outside catalog evidence.
 Action: Review the upstream advisory and upgrade within a supported line.
 References: https://github.com/go-gitea/gitea/security/advisories/GHSA-8qw8-rq86-9pc2
+
+## FG-CVE-60004 — CVE-2026-60004 version posture
+info | indeterminate | undetermined
+Source: catalog:gitea
+Observed: {"outcome": "undetermined", "record\_version": 1, "version": "99.0.0"}
+Expected: Version within the explicit fixed range for this advisory.
+Reason: Product/version conflict, unsupported syntax, or version outside catalog evidence.
+Action: Review the upstream advisory and upgrade within a supported line.
+References: https://github.com/go-gitea/gitea/security/advisories/GHSA-rcr6-4jqh-j84m
 
 ## FG-CVE-78433 — CVE-2026-78433 version posture
 info | indeterminate | undetermined

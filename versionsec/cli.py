@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
+import stat
 import sys
 from importlib.metadata import entry_points
 from pathlib import Path
@@ -100,6 +102,7 @@ async def _run(
     profile="standard",
     policy="unspecified",
     ca_bundle=None,
+    deny_private=False,
 ):
     budget = {"minimal": 1, "standard": 5, "extended": 6}[profile]
     client = ForgeClient(
@@ -107,6 +110,7 @@ async def _run(
         token=token,
         request_budget=budget,
         verify=str(ca_bundle) if ca_bundle else True,
+        deny_private=deny_private,
     )
     try:
         return await assess(
@@ -119,6 +123,33 @@ async def _run(
         )
     finally:
         await client.aclose()
+
+
+def _read_safe_file(path: Path, max_bytes: int, label: str) -> bytes:
+    """Read a non-symlink regular file up to max_bytes without following symlinks."""
+    if any(p.is_symlink() for p in (path, *path.parents)):
+        raise ValueError(f"{label} must not traverse or be a symlink")
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise ValueError(f"{label} must be a regular file")
+        if st.st_size > max_bytes:
+            raise ValueError(f"{label} exceeds size limit")
+        chunks: list[bytes] = []
+        total = 0
+        while True:
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > max_bytes:
+                raise ValueError(f"{label} exceeds size limit")
+            chunks.append(chunk)
+        return b"".join(chunks)
+    finally:
+        os.close(fd)
 
 
 def _refuse(message):
@@ -184,6 +215,13 @@ def scan(
     ca_bundle: Annotated[
         Path | None, typer.Option("--ca-bundle", help="Explicit trusted CA bundle")
     ] = None,
+    deny_private: Annotated[
+        bool,
+        typer.Option(
+            "--deny-private",
+            help="Refuse private, loopback, link-local, or non-public target addresses",
+        ),
+    ] = False,
 ):
     """Assess one instance with bounded GET-only requests."""
     if not authorized:
@@ -197,15 +235,22 @@ def scan(
         "unspecified",
     ):
         _refuse("Unknown profile or policy")
+    if token is not None:
+        if not token.strip():
+            _refuse("Token must not be empty or whitespace-only")
+        if any(ord(character) < 0x20 or ord(character) == 0x7F for character in token):
+            _refuse("Token contains invalid control characters")
     try:
         url = normalize_target_url(url)
         paths = prepare_outputs(fmt, out)
-        if ca_bundle and (not ca_bundle.is_file() or ca_bundle.is_symlink()):
-            raise ValueError("CA bundle must be a regular file")
+        if ca_bundle:
+            _read_safe_file(ca_bundle, 1048576, "CA bundle")
         if known_version and len(known_version) > 128:
             raise ValueError("Inventory version is too long")
     except ValueError as exc:
         _refuse(str(exc))
+    except OSError:
+        _refuse("CA bundle could not be safely read")
     plan = PROVIDERS[product or "gitea"].request_plan(profile)
     if dry_run:
         typer.echo(
@@ -234,6 +279,11 @@ def scan(
             "SECURITY WARNING: prefer VERSIONSEC_TOKEN; --token may enter shell history",
             err=True,
         )
+    if token and not url.startswith("https://"):
+        typer.echo(
+            "SECURITY WARNING: token ignored for non-HTTPS target",
+            err=True,
+        )
     try:
         # Preserve the existing five positional arguments for integrations.
         extra = {}
@@ -243,8 +293,10 @@ def scan(
             extra["policy"] = policy
         if ca_bundle:
             extra["ca_bundle"] = ca_bundle
+        if deny_private:
+            extra["deny_private"] = True
         result = asyncio.run(_run(url, token, known_version, product, scan_id, **extra))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RuntimeError):
         typer.echo("EXECUTION ERROR: assessment could not be completed", err=True)
         raise typer.Exit(3)
     _finish(result, paths)
@@ -269,12 +321,7 @@ def config_review(
         _refuse("Unknown policy or product")
     try:
         paths = prepare_outputs(fmt, out, snapshot)
-        if snapshot.is_symlink() or not snapshot.is_file():
-            raise ValueError("Snapshot must be a regular file")
-        with snapshot.open("rb") as stream:
-            raw = stream.read(262145)
-        if len(raw) > 262144:
-            raise ValueError("Snapshot exceeds size limit")
+        raw = _read_safe_file(snapshot, 262144, "Snapshot")
         parsed = Snapshot.model_validate_json(raw)
         result = review(parsed, policy=policy, product=product)
     except (ValueError, ValidationError, OSError):
@@ -292,12 +339,7 @@ def runner_review(
     """Zero-network review of an operator-declared runner posture snapshot."""
     try:
         paths = prepare_outputs(fmt, out, snapshot)
-        if snapshot.is_symlink() or not snapshot.is_file():
-            raise ValueError("Snapshot must be a regular file")
-        with snapshot.open("rb") as stream:
-            raw = stream.read(262145)
-        if len(raw) > 262144:
-            raise ValueError("Snapshot exceeds size limit")
+        raw = _read_safe_file(snapshot, 262144, "Snapshot")
         parsed = RunnerSnapshot.model_validate_json(raw)
         result = runner_review_fn(parsed)
     except (ValueError, ValidationError, OSError):

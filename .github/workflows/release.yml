@@ -54,6 +54,7 @@ jobs:
     name: Promote qualified candidate (prepare-only; never rebuilds, never uploads)
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read        # read referenced run metadata + download its artifacts
@@ -64,6 +65,8 @@ jobs:
     steps:
       # Trusted dispatch ref only (for tools/ + pyproject), never inputs.source_sha.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -75,18 +78,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FG_RUN_ID: ${{ inputs.run_id }}
+          EXPECTED_REPO: ${{ github.repository }}
         run: |
+          if ! [[ "$FG_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "Invalid run_id" >&2
+            exit 1
+          fi
           mkdir -p dist
-          gh run download "$FG_RUN_ID" --repo "${{ github.repository }}" -n candidate-dist -D dist
+          gh run download --repo "$EXPECTED_REPO" -n candidate-dist -D dist -- "$FG_RUN_ID"
           ls -l dist
       - name: Fetch qualification evidence package (owner-supplied; hash-bound by manifest)
         env:
           GH_TOKEN: ${{ github.token }}
           FG_RUN_ID: ${{ inputs.run_id }}
+          EXPECTED_REPO: ${{ github.repository }}
         run: |
           mkdir -p qualification_evidence
           # optional: an owner-provided evidence artifact bound by the manifest hashes.
-          gh run download "$FG_RUN_ID" --repo "${{ github.repository }}" -n qualification-evidence -D qualification_evidence 2>/dev/null || true
+          gh run download --repo "$EXPECTED_REPO" -n qualification-evidence -D qualification_evidence -- "$FG_RUN_ID" 2>/dev/null || true
       - name: Preflight gate (validates data + real attestation; no upload)
         id: gate
         env:
@@ -115,12 +124,15 @@ jobs:
       inputs.publish == true &&
       needs.promote.outputs.publish_allowed == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       id-token: write   # OIDC token for Trusted Publishing + signed attestations
       contents: read
       actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -128,9 +140,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FG_RUN_ID: ${{ inputs.run_id }}
+          EXPECTED_REPO: ${{ github.repository }}
         run: |
+          if ! [[ "$FG_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "Invalid run_id" >&2
+            exit 1
+          fi
           mkdir -p dist
-          gh run download "$FG_RUN_ID" --repo "${{ github.repository }}" -n candidate-dist -D dist
+          gh run download --repo "$EXPECTED_REPO" -n candidate-dist -D dist -- "$FG_RUN_ID"
       - name: Validate the exact two-file set and digests via the shared handoff
         env:
           FG_MANIFEST_JSON: ${{ inputs.manifest_json }}

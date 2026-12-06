@@ -88,7 +88,7 @@ async def check_version(
                 status=Status.INFO,
                 evidence=evidence,
                 rationale=(
-                    "An explicit Forgejo version marker was observed. VersionSec 0.2.2 "
+                    "An explicit Forgejo version marker was observed. This legacy check "
                     "does not apply Gitea advisory semantics to Forgejo."
                 ),
                 remediation="Use product-specific Forgejo guidance.",

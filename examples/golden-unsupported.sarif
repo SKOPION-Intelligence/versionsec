@@ -11,12 +11,13 @@
         "assessmentComplete": false,
         "catalog": {
           "coverage": "Curated records only; absence is not evidence of safety.",
-          "sha256": "9960f9fbc1384bf76d0974c668d0e5d40b463d0063641b620d543fb3e1cda2d9",
-          "verified_at": "2026-09-11",
-          "version": "2026-09-11.1"
+          "sha256": "5789f8a070bd6c948cdc5386efe63104f78baf96d886e9e90b670e2ef83a046e",
+          "verified_at": "2026-12-06",
+          "version": "2026-12-06.1"
         },
         "incompleteChecks": [
           "FG-CVE-27771",
+          "FG-CVE-60004",
           "FG-CVE-78433",
           "FG-VER"
         ],
@@ -70,6 +71,23 @@
               },
               "shortDescription": {
                 "text": "CVE-2026-27771 version posture"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "Product/version conflict, unsupported syntax, or version outside catalog evidence. Version assessment does not prove exploitability. No custom vendor backports or future releases inferred."
+              },
+              "help": {
+                "text": "Review the upstream advisory and upgrade within a supported line."
+              },
+              "id": "FG-CVE-60004",
+              "properties": {
+                "references": [
+                  "https://github.com/go-gitea/gitea/security/advisories/GHSA-rcr6-4jqh-j84m"
+                ]
+              },
+              "shortDescription": {
+                "text": "CVE-2026-60004 version posture"
               }
             },
             {
@@ -169,7 +187,7 @@
               }
             }
           ],
-          "version": "0.7.2"
+          "version": "0.7.3"
         }
       }
     }

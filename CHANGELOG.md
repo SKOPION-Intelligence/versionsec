@@ -6,15 +6,32 @@ The format is based on Keep a Changelog, and this project adheres to semantic ve
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-06
+
 ### Changed
 
 - Repository ownership and stewardship transferred from `gexiro-global` to `SKOPION-Intelligence` (`SKOPION Intelligence`, Mönchengladbach, Germany).
-- Updated brand, contact (`contact@versionsec.com`, `security@versionsec.com`), and canonical repository URLs across metadata, code, and documentation while preserving all `forgeguard` compatibility aliases, schema identifiers, and `FG-*` finding IDs.
+- Updated brand, contact (`contact@versionsec.com`, `security@versionsec.com`), and canonical repository URLs and JSON Schema `$id` URLs across metadata, code, and documentation while preserving all `forgeguard` compatibility aliases, schema identifiers, and `FG-*` finding IDs.
 - Removed accidentally tracked `.coverage` artifact.
+- `forgeguard` compatibility bridge moves to `0.7.3` and pins `versionsec==0.7.3`.
+
+### Added
+
+- Frozen single-record Gitea advisory `FG-CVE-60004` (`CVE-2026-60004` / `GHSA-rcr6-4jqh-j84m`, critical / CISA KEV, fixed in Gitea `1.27.1`) in `catalog/gitea.json` (`2026-12-06.1`).
+- Opt-in `--deny-private` flag on `versionsec scan` (`ForgeClient(..., deny_private=True)`) refusing private, loopback, link-local, multicast, reserved, and unspecified addresses across literal IPs and DNS resolution.
+- SARIF `locations[].logicalLocations[]` target resource entries and `runner_alias` separation in `partialFingerprints["versionsec/v1"]`, plus `ensure_ascii=True` on SARIF file output.
+
+### Fixed
+
+- Separated host execution (`not_applicable`) from non-contained or stale snapshots (`undetermined` / `INDETERMINATE`) in offline runner review.
+- Replaced positional `provider.settings[-1].key` MFA lookup with explicit `provider.mfa_setting_key` on `ForgeProvider`, `GiteaProvider`, and `ForgejoProvider`.
+- Stripped Unicode format characters (`Cf`) alongside control/separator characters in sanitized Markdown output, and rejected relative path-traversal segments in mounted volume checks.
 
 ### Security
 
 - Upgraded `urllib3` to `2.8.0`, `setuptools` build requirement to `84.2.1`, and pinned workflow actions (`actions/download-artifact`, `actions/upload-artifact`, `ossf/scorecard-action`, `pypa/gh-action-pypi-publish`, `github/codeql-action/upload-sarif`) plus `pydantic`, `typer`, `ruff`, `twine`, and `hypothesis`.
+- Enforced symlink-free regular-file reads with `O_NOFOLLOW` and bounded byte reads for snapshots and `--ca-bundle`, control-character / whitespace-only token rejection, and explicit stderr warning when a token is ignored on plain `http://` targets.
+- Hardened GitHub Actions workflows (`ci.yml`, `release.yml`, `release-bridge.yml`, `scorecard.yml`, `dependency-review.yml`, `cflite_*.yml`) and `tools/release_preflight.py` (`persist-credentials: false`, numeric run ID validation, minimal `contents: read` Scorecard permissions, and strict release branch scoping).
 
 ## [0.7.2] - 2026-09-12
 

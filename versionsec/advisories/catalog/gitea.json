@@ -1,6 +1,6 @@
 {
-  "version": "2026-09-11.1",
-  "verified_at": "2026-09-11",
+  "version": "2026-12-06.1",
+  "verified_at": "2026-12-06",
   "records": [
     {
       "id": "FG-CVE-27771",
@@ -61,6 +61,37 @@
       ],
       "severity": "medium",
       "severity_source": "https://github.com/go-gitea/gitea/security/advisories/GHSA-frpv-2xgv-wxpq",
+      "limitations": "No custom vendor backports or future releases inferred.",
+      "applicability": "Unmodified upstream version; version posture only."
+    },
+    {
+      "id": "FG-CVE-60004",
+      "product": "gitea",
+      "title": "CVE-2026-60004 version posture",
+      "sources": [
+        "https://github.com/go-gitea/gitea/security/advisories/GHSA-rcr6-4jqh-j84m"
+      ],
+      "source_sha256": [
+        "e85959222aa04cbd50fa659f946253179263c9a985068f240b6aa2e61d9d1088"
+      ],
+      "verified_at": "2026-12-06",
+      "retrieval_url": "https://api.github.com/repos/go-gitea/gitea/security-advisories/GHSA-rcr6-4jqh-j84m",
+      "selected_record_id": "GHSA-rcr6-4jqh-j84m",
+      "selected_record_location": "Single advisory record endpoint; frozen exact bytes, not a collection listing.",
+      "affected": [
+        {
+          "lower": "1.17.0",
+          "upper": "1.27.0"
+        }
+      ],
+      "fixed": [
+        {
+          "lower": "1.27.1",
+          "upper": "1.27.3"
+        }
+      ],
+      "severity": "critical",
+      "severity_source": "https://github.com/go-gitea/gitea/security/advisories/GHSA-rcr6-4jqh-j84m",
       "limitations": "No custom vendor backports or future releases inferred.",
       "applicability": "Unmodified upstream version; version posture only."
     }

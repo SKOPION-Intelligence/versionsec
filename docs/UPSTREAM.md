@@ -9,6 +9,7 @@ Configuration is independently checked against the stated release tags; release-
 | [forgejo-lts-config](https://codeberg.org/forgejo/forgejo/src/tag/v15.0.8/custom/conf/app.example.ini) | 6759febe183afefcb4139e073746b89a09c40fdeae79084f1848ad253be2e035 |
 | [gitea-GHSA-8qw8-rq86-9pc2 (single record)](https://api.github.com/repos/go-gitea/gitea/security-advisories/GHSA-8qw8-rq86-9pc2) | 09a541436af61a369d038203d01c9bd1bb4c903b1bc6ab19f7694da62f4f52f5 |
 | [gitea-GHSA-frpv-2xgv-wxpq (single record)](https://api.github.com/repos/go-gitea/gitea/security-advisories/GHSA-frpv-2xgv-wxpq) | c8e6cec99c7f6fc41a4b18b6cb0cff9e2c86561dec7952d63176a52aee7a5110 |
+| [gitea-GHSA-rcr6-4jqh-j84m (single record)](https://api.github.com/repos/go-gitea/gitea/security-advisories/GHSA-rcr6-4jqh-j84m) | e85959222aa04cbd50fa659f946253179263c9a985068f240b6aa2e61d9d1088 |
 | [forgejo-16.0.4-notes](https://codeberg.org/forgejo/forgejo/src/branch/forgejo/release-notes-published/16.0.4.md) | 5769d9d511c035f29e0c345718f4a2cc1f9567f9f93895005e038cafd2c4b99a |
 | [forgejo-15.0.8-notes](https://codeberg.org/forgejo/forgejo/src/branch/forgejo/release-notes-published/15.0.8.md) | d0ca357d547734c72b2956ba5fd36784ce3a37f1c2fb3c1c28cf870ff25dd7d4 |
 
@@ -16,7 +17,7 @@ Each advisory catalog record binds to the exact single-record retrieval, not a c
 
 Gitea config includes [security] TWO_FACTOR_AUTH and [repository] FORCE_PRIVATE/DEFAULT_PRIVATE. Forgejo v15/v16 independently includes [security] GLOBAL_TWO_FACTOR_REQUIREMENT. service registration/sign-in keys are mapped separately from repository keys.
 
-Gitea advisory records retain upstream GHSA severity and affected/fixed metadata (GHSA-8qw8-rq86-9pc2 high; GHSA-frpv-2xgv-wxpq medium). The GHSA-frpv record has explicit affected range 1.26.0–1.27.2 and fixed 1.27.3. Fixed extrapolation stops at 1.27.3. Forgejo release notes establish exact fixes at 15.0.8 and 16.0.4, not an affected introduction boundary; other versions are undetermined.
+Gitea advisory records retain upstream GHSA severity and affected/fixed metadata (GHSA-8qw8-rq86-9pc2 high; GHSA-rcr6-4jqh-j84m critical / CVE-2026-60004, CISA KEV; GHSA-frpv-2xgv-wxpq medium). The GHSA-rcr6 record has explicit affected range 1.17.0–1.27.0 and fixed 1.27.1; the GHSA-frpv record has explicit affected range 1.26.0–1.27.2 and fixed 1.27.3. Fixed extrapolation stops at 1.27.3. Forgejo release notes establish exact fixes at 15.0.8 and 16.0.4, not an affected introduction boundary; other versions are undetermined.
 
 The unchanged OASIS schema and complete copyright notice are included under versionsec/schemas. Its SHA-256 is checked by tests. The project remains Apache-2.0; the OASIS schema retains its own notice.
 

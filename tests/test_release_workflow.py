@@ -26,7 +26,7 @@ SHA_RE = re.compile(r"@[0-9a-f]{40}$")
 SHA = "a" * 40
 WHEEL = "w" * 64
 SDIST = "s" * 64
-REF = "refs/heads/feat/forgeguard-v0.5-multiforge"
+REF = "refs/heads/release/versionsec-0.7.3-hardening-stewardship"
 
 
 def workflow():

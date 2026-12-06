@@ -37,12 +37,22 @@ jobs:
   build-verify:
     name: Build and verify the bridge
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
+      - name: Validate tag and version inputs
+        env:
+          FG_TAG: ${{ inputs.tag }}
+          FG_VERSION: ${{ inputs.version }}
+        run: |
+          if ! [[ "$FG_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || [[ "$FG_TAG" != "v${FG_VERSION}" ]]; then
+            echo "Invalid tag/version binding: $FG_TAG vs $FG_VERSION" >&2
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.tag }}
+          ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -89,6 +99,17 @@ jobs:
               sys.exit(f"unexpected dependency set: {requires}")
           print("bridge verified:", fields["Name"], fields["Version"], requires)
           print("wheel contents:", names)
+          with tarfile.open(sdists[0], "r:gz") as tf:
+              members = tf.getmembers()
+              pkg_info_path = f"forgeguard-{want}/PKG-INFO"
+              if not any(m.name == pkg_info_path and m.isfile() for m in members):
+                  sys.exit(f"missing {pkg_info_path} in bridge sdist")
+              for m in members:
+                  if m.name.startswith("/") or ".." in m.name.split("/"):
+                      sys.exit(f"unsafe sdist member path: {m.name}")
+              pkg_info = tf.extractfile(pkg_info_path).read().decode()
+              if f"Name: forgeguard\nVersion: {want}\n" not in pkg_info.replace("\r\n", "\n"):
+                  sys.exit("PKG-INFO metadata mismatch in bridge sdist")
           PY
           python -m twine check dist/*
       - name: Refuse to publish a bridge whose pin cannot be satisfied
@@ -115,6 +136,7 @@ jobs:
     needs: build-verify
     if: inputs.publish == true
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       id-token: write   # OIDC for Trusted Publishing
       contents: read

@@ -37,7 +37,7 @@ def normalize_target_url(value: str) -> str:
     for _decode_layer in range(8):
         decoded_segments = decoded_path.split("/")
         if "\\" in decoded_path or any(
-            segment in {".", ".."} for segment in decoded_segments
+            segment.split(";", 1)[0] in {".", ".."} for segment in decoded_segments
         ):
             raise InvalidTargetURL(
                 "target URL path must not contain dot segments or backslash separators"
