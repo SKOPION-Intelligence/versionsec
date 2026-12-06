@@ -23,14 +23,13 @@ certification and not an audit.
 
 | Field | Value |
 |---|---|
-| Score | **7.9 / 10** |
-| Measured | 2026-09-12T18:29:10Z |
-| Commit | `8373303c0cdecd11616b830817cdde17e28653a5` |
-| Tool | Scorecard v5.3.0 (`c22063e786c11f9dd714d777a687ff7c4599b600`) |
+| Score | **8.0 / 10** |
+| Measured | 2026-12-06T21:08:18Z |
+| Commit | `e454e5ba89db9797441edde43e176571e6948846` |
+| Tool | Scorecard v5.6.0 (`61e84743356275f6ffca23b1b2f2cb945e19eb96`) |
 | Source | [api.scorecard.dev](https://api.scorecard.dev/projects/github.com/SKOPION-Intelligence/versionsec) · [viewer](https://scorecard.dev/viewer/?uri=github.com/SKOPION-Intelligence/versionsec) |
 
-The same run in CI reported the same score for the same commit, so the CI measurement
-and the published result agree.
+Published by the official OpenSSF Scorecard API after workflow run 47701971036 succeeded on `e454e5ba`.
 
 **Earlier measurements, kept for history:**
 
@@ -38,7 +37,8 @@ and the published result agree.
 |---|---|---|---|
 | 6.5 | 2026-09-04T13:39:26Z | `fa48e281` | before the ForgeGuard → VersionSec rename |
 | 7.3 | 2026-09-12T09:01:29Z | `7fff4d6d` | after 0.7.2, before dependency hash-pinning and fuzzing |
-| 7.9 | 2026-09-12T18:29:10Z | `8373303c` | current |
+| 7.9 | 2026-09-12T18:29:10Z | `8373303c` | prior baseline before SKOPION Intelligence transfer and dependency refresh |
+| 8.0 | 2026-12-06T21:08:18Z | `e454e5ba` | current |
 
 The 7.3 → 7.9 movement came from two specific changes, not from tuning: `Fuzzing`
 went 0 → 10 when a real ClusterFuzzLite integration landed, and
@@ -54,10 +54,10 @@ These are reported as measured. None of them is removed from this page.
 | Check | Score | What it actually means here |
 |---|---|---|
 | Branch-Protection | -1 | Not a finding. The analysis token could not read the protection settings. Verified directly: `main` requires 5 status checks with strict mode, blocks force pushes and deletions, requires conversation resolution, and **enforces the rules on administrators**. |
-| Code-Review | 0 | Accurate. 0 of 14 changesets carried an approving review. This is a single-maintainer project with no second human reviewer; PRs and green CI are not a substitute, and no reviewer is going to be invented to raise the number. |
-| Contributors | 0 | Accurate. The repository has one human contributor plus Dependabot, so there is no organisational diversity to detect. |
+| Code-Review | 0 | Accurate. 0 of 16 changesets carried an approving review. This is a single-maintainer project with no second human reviewer; PRs and green CI are not a substitute, and no reviewer is going to be invented to raise the number. |
+| Contributors | 3 | Accurate. Scorecard v5.6.0 detects 1 contributing organization (single human contributor plus Dependabot), so organizational diversity remains limited. |
 | Signed-Releases | 0 | Detection limit, not a missing signature. The check looks for `*.sig`, `*.asc`, `*.intoto.jsonl` and similar **among the release assets**. This project's provenance lives in GitHub's attestation store instead, and in PyPI's PEP 740 records. Both verify — see below. |
-| CII-Best-Practices | 2 | Accurate. A Best Practices project exists and is in progress; 2 is the score for in-progress. **No badge has been earned** — see below. |
+| CII-Best-Practices | 0 | Project [14605](https://www.bestpractices.dev/en/projects/14605) exists (`96%`, `in_progress`, no badge earned), but its entry still references the pre-transfer `gexiro-global/versionsec` URL pending Web-UI update after the `2026-11-26` stewardship transfer, so Scorecard currently detects no linked badge for `SKOPION-Intelligence/versionsec`. |
 | Pinned-Dependencies | 9 | Accurate, and the remainder is a detection limit. Every third-party Action is pinned by commit SHA, every index install runs under `--require-hashes`, and the fuzzing base image is pinned by digest. The one remaining deduction is `pip3 install --no-deps .` in the fuzzing build, which installs the checked-out source rather than a downloaded artifact; there is nothing to hash. |
 
 `Vulnerabilities: 10` means no advisory was matched at scan time against the sources
@@ -74,6 +74,8 @@ the check consults. It is not a statement that the software has no vulnerabiliti
 | Progress | 96% of the 67 Passing criteria |
 | Badge level | `in_progress` — **not** `passing` |
 | Registered | 2026-09-12 |
+
+Note: entry `14605` was registered prior to the `2026-11-26` repository stewardship transfer to `SKOPION-Intelligence/versionsec`; its repository URL and description metadata await Web-UI update.
 
 The remaining two criteria, `know_secure_design` and `know_common_errors`, are
 personal attestations about a primary developer's knowledge. They can only be
