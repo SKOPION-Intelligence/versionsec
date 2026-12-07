@@ -10,7 +10,7 @@ from .models import Advisory
 
 def catalog(product: str) -> tuple[list[Advisory], dict]:
     if product not in {"gitea", "forgejo"}:
-        return [], {"version": "2026-09-10.1", "coverage": "unknown product"}
+        return [], {"version": "2026-12-06.1", "coverage": "unknown product"}
     data = (
         files("versionsec")
         .joinpath("advisories", "catalog", product + ".json")

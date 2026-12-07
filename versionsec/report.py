@@ -19,7 +19,7 @@ def _markdown_text(value: object) -> str:
             out.append(r"\r")
         elif character == "\t":
             out.append(r"\t")
-        elif unicodedata.category(character) in {"Cc", "Zl", "Zp"}:
+        elif unicodedata.category(character) in {"Cc", "Cf", "Zl", "Zp"}:
             codepoint = ord(character)
             escape = (
                 f"\\x{codepoint:02x}" if codepoint <= 0xFF else f"\\u{codepoint:04x}"

@@ -69,7 +69,7 @@
   "title": "Snapshot",
   "type": "object",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/gexiro-global/forgeguard/schemas/config-snapshot-v1.json",
+  "$id": "https://github.com/SKOPION-Intelligence/versionsec/schemas/config-snapshot-v1.json",
   "allOf": [
     {
       "if": {

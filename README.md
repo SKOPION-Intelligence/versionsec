@@ -2,7 +2,7 @@
 
 > **VersionSec was formerly ForgeGuard.** Releases up to and including 0.6.0 were published
 > as `forgeguard` and remain available and unchanged. From 0.7.0 the canonical name is
-> VersionSec (`pip install versionsec`). `forgeguard==0.7.2` is a compatibility bridge and
+> VersionSec (`pip install versionsec`). `forgeguard==0.7.3` is a compatibility bridge and
 > the `forgeguard` CLI/import keep working. Stable `FG-*` finding IDs are unchanged.
 > See [MIGRATION.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/MIGRATION.md).
 
@@ -16,9 +16,9 @@
 
 Read-only posture assessment for one explicitly authorized self-hosted Gitea or Forgejo instance, or an explicitly supplied anonymized configuration snapshot.
 
-## Current release — 0.7.2
+## Current release — 0.7.3
 
-A metadata and documentation patch. Documentation links embedded in the published package description are now absolute canonical URLs, so they resolve from PyPI as well as from GitHub. 0.7.1 fixed the `--version` flag. Neither release changed scanning, configuration review, runner review, scoring, schemas, finding IDs or the compatibility surface. See [CHANGELOG.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/CHANGELOG.md).
+A security hardening, catalog, and stewardship release under [SKOPION Intelligence](https://github.com/SKOPION-Intelligence). Adds opt-in `--deny-private` network target enforcement, stricter snapshot/CA file descriptor checks (`O_NOFOLLOW` and symlink refusal), token hygiene checks, SARIF logical target locations and runner fingerprint isolation, stale-snapshot `undetermined` runner evidence semantics, `GHSA-rcr6-4jqh-j84m` (`CVE-2026-60004` / `FG-CVE-60004`, CISA KEV) in the frozen Gitea catalog, and hardened release/CI workflows. `0.7.2` made PyPI long-description documentation links absolute and `0.7.1` fixed `--version`; schemas and compatibility aliases are unchanged. See [CHANGELOG.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/CHANGELOG.md).
 
 ## VersionSec — 0.7.0
 
@@ -43,7 +43,7 @@ python -m pip install versionsec
 Or pin the exact release:
 
 ```bash
-python -m pip install versionsec==0.7.2
+python -m pip install versionsec==0.7.3
 ```
 
 ## Usage

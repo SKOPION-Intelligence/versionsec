@@ -48,6 +48,7 @@ class ForgeProvider(Protocol):
     config_source: str
     api_source: str
     settings: tuple[Setting, ...]
+    mfa_setting_key: str
     runner: RunnerInfo
 
     def request_plan(self, profile: str) -> tuple[str, ...]: ...

@@ -6,6 +6,7 @@ class ForgejoProvider(ProviderBase):
     qualified_versions = ("15.0.8", "16.0.4")
     config_source = "https://codeberg.org/forgejo/forgejo/src/tag/v16.0.4/custom/conf/app.example.ini"
     api_source = "https://codeberg.org/forgejo/forgejo/src/tag/v16.0.4/templates/swagger/v1_json.tmpl"
+    mfa_setting_key = "security.GLOBAL_TWO_FACTOR_REQUIREMENT"
     settings = common_settings(config_source) + (
         Setting(
             "security.GLOBAL_TWO_FACTOR_REQUIREMENT",

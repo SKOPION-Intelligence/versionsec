@@ -16,10 +16,10 @@ class Snapshot(BaseModel):
     product: Literal["gitea", "forgejo"]
     version: str = Field(min_length=1, max_length=128)
     instance_alias: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")
-    snapshot_at: str
+    snapshot_at: str = Field(max_length=64)
     provenance: str = Field(min_length=1, max_length=256)
     settings: dict[str, bool | str]
-    declared_defaults: list[str] = Field(default_factory=list)
+    declared_defaults: list[str] = Field(default_factory=list, max_length=32)
 
     @field_validator("snapshot_at")
     @classmethod
@@ -75,7 +75,7 @@ def review(snapshot: Snapshot, *, policy="unspecified", now=None, product=None):
             "FG-CONFIG-PRIVACY",
             ("repository.FORCE_PRIVATE", "repository.DEFAULT_PRIVATE"),
         ),
-        ("FG-CONFIG-MFA", (provider.settings[-1].key,)),
+        ("FG-CONFIG-MFA", (provider.mfa_setting_key,)),
     ]
     findings = []
     for id_, keys in checks:
@@ -103,7 +103,7 @@ def review(snapshot: Snapshot, *, policy="unspecified", now=None, product=None):
             is True,
             "FG-CONFIG-SIGNIN": values.get("service.REQUIRE_SIGNIN_VIEW") is True,
             "FG-CONFIG-PRIVACY": values.get("repository.FORCE_PRIVATE") is True,
-            "FG-CONFIG-MFA": values.get(provider.settings[-1].key)
+            "FG-CONFIG-MFA": values.get(provider.mfa_setting_key)
             in ("enforced", "all"),
         }[id_]
         status = (

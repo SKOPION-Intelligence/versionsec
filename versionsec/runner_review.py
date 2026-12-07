@@ -24,7 +24,7 @@ class RunnerSnapshot(BaseModel):
     runner_version: str = Field(min_length=1, max_length=128)
     instance_alias: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")
     runner_alias: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")
-    snapshot_at: str
+    snapshot_at: str = Field(max_length=64)
     provenance: str = Field(min_length=1, max_length=256)
     runner_scope: Literal["dedicated", "shared"]
     workload_trust: Literal["trusted-only", "mixed-untrusted"]
@@ -66,7 +66,14 @@ class RunnerSnapshot(BaseModel):
 
 
 def _broad_volumes(volumes: list[str]) -> list[str]:
-    return sorted(v for v in volumes if v in _BROAD_VOLUME_PATTERNS or v == "..")
+    return sorted(
+        v
+        for v in volumes
+        if v in _BROAD_VOLUME_PATTERNS
+        or v == ".."
+        or ".." in v.replace("\\", "/").split("/")
+        or v.rstrip("/") == ""
+    )
 
 
 def _severity_for(strict_when_untrusted: bool, workload_trust: str) -> Status:
@@ -205,6 +212,22 @@ def review(snapshot: RunnerSnapshot, *, now=None):
         priv_reason += (
             " Runner >=3.0.0 additionally strips host-escape container.options here."
         )
+    if priv_applicable:
+        priv_state = EvidenceState.ASSESSED
+        priv_app = "applicable"
+        priv_text = priv_reason + reason_suffix
+    elif host_mode and contained:
+        priv_state = EvidenceState.INFORMATIONAL
+        priv_app = "not_applicable"
+        priv_text = "host label has no containers to be privileged."
+    else:
+        priv_state = EvidenceState.INDETERMINATE
+        priv_app = "undetermined"
+        priv_text = (
+            "host label has no containers to be privileged."
+            if host_mode
+            else priv_reason
+        ) + reason_suffix
     findings.append(
         finding(
             "FG-RUNNER-PRIVILEGED",
@@ -214,16 +237,9 @@ def review(snapshot: RunnerSnapshot, *, now=None):
             scope="operator-snapshot",
             source="operator-declared",
             status=priv_status,
-            state=EvidenceState.ASSESSED
-            if priv_applicable
-            else EvidenceState.INFORMATIONAL,
-            applicability="applicable" if priv_applicable else "not_applicable",
-            reason=(
-                priv_reason
-                if priv_applicable
-                else "host label has no containers to be privileged."
-            )
-            + (reason_suffix if priv_applicable else ""),
+            state=priv_state,
+            applicability=priv_app,
+            reason=priv_text,
             references=(provider.runner.config_source,),
         )
     )
@@ -236,6 +252,27 @@ def review(snapshot: RunnerSnapshot, *, now=None):
         if vol_applicable
         else Status.INFO
     )
+    vol_msg = (
+        "A broad allow pattern lets workflow-declared volumes read/write arbitrary host paths."
+        if broad
+        else "No broad allow pattern declared."
+    )
+    if vol_applicable:
+        vol_state = EvidenceState.ASSESSED
+        vol_app = "applicable"
+        vol_text = vol_msg + reason_suffix
+    elif host_mode and contained:
+        vol_state = EvidenceState.INFORMATIONAL
+        vol_app = "not_applicable"
+        vol_text = "host label bypasses container volume mounting entirely."
+    else:
+        vol_state = EvidenceState.INDETERMINATE
+        vol_app = "undetermined"
+        vol_text = (
+            "host label bypasses container volume mounting entirely."
+            if host_mode
+            else vol_msg
+        ) + reason_suffix
     findings.append(
         finding(
             "FG-RUNNER-VOLUMES",
@@ -245,21 +282,9 @@ def review(snapshot: RunnerSnapshot, *, now=None):
             scope="operator-snapshot",
             source="operator-declared",
             status=vol_status,
-            state=EvidenceState.ASSESSED
-            if vol_applicable
-            else EvidenceState.INFORMATIONAL,
-            applicability="applicable" if vol_applicable else "not_applicable",
-            reason=(
-                (
-                    "A broad allow pattern lets workflow-declared volumes read/write "
-                    "arbitrary host paths."
-                    if broad
-                    else "No broad allow pattern declared."
-                )
-                + reason_suffix
-                if vol_applicable
-                else "host label bypasses container volume mounting entirely."
-            ),
+            state=vol_state,
+            applicability=vol_app,
+            reason=vol_text,
             references=(provider.runner.config_source,),
         )
     )
@@ -273,13 +298,30 @@ def review(snapshot: RunnerSnapshot, *, now=None):
         "rootless-dind": Status.PASS,
         "unknown": Status.WARN,
     }
-    docker_state = (
-        EvidenceState.INDETERMINATE
-        if snapshot.docker_socket == "unknown"
-        else (
-            EvidenceState.ASSESSED if docker_applicable else EvidenceState.INFORMATIONAL
-        )
+    docker_msg = (
+        "docker_host mounts the daemon socket at /var/run/docker.sock inside the "
+        "job container, granting root-equivalent host access to workflow code."
+        if snapshot.docker_socket == "host-daemon-exposed-to-job"
+        else "Declared docker socket exposure state."
     )
+    if snapshot.docker_socket == "unknown":
+        docker_state = EvidenceState.INDETERMINATE
+        docker_app = "undetermined"
+        docker_text = docker_msg + (
+            reason_suffix if not contained or not host_mode else ""
+        )
+    elif docker_applicable:
+        docker_state = EvidenceState.ASSESSED
+        docker_app = "applicable"
+        docker_text = docker_msg + reason_suffix
+    elif host_mode and contained:
+        docker_state = EvidenceState.INFORMATIONAL
+        docker_app = "not_applicable"
+        docker_text = docker_msg
+    else:
+        docker_state = EvidenceState.INDETERMINATE
+        docker_app = "undetermined"
+        docker_text = docker_msg + reason_suffix
     findings.append(
         finding(
             "FG-RUNNER-DOCKER",
@@ -292,18 +334,8 @@ def review(snapshot: RunnerSnapshot, *, now=None):
             if docker_applicable
             else Status.INFO,
             state=docker_state,
-            applicability=(
-                "undetermined"
-                if snapshot.docker_socket == "unknown"
-                else ("applicable" if docker_applicable else "not_applicable")
-            ),
-            reason=(
-                "docker_host mounts the daemon socket at /var/run/docker.sock inside the "
-                "job container, granting root-equivalent host access to workflow code."
-                if snapshot.docker_socket == "host-daemon-exposed-to-job"
-                else "Declared docker socket exposure state."
-            )
-            + (reason_suffix if docker_applicable else ""),
+            applicability=docker_app,
+            reason=docker_text,
             references=(provider.runner.config_source,),
         )
     )
@@ -315,6 +347,27 @@ def review(snapshot: RunnerSnapshot, *, now=None):
         "host": _severity_for(True, snapshot.workload_trust),
         "custom": Status.INFO,
     }[snapshot.network]
+    net_msg = (
+        "host networking removes container-to-host network isolation."
+        if snapshot.network == "host"
+        else "Declared network mode."
+    )
+    if net_applicable:
+        net_state = EvidenceState.ASSESSED
+        net_app = "applicable"
+        net_text = net_msg + reason_suffix
+    elif host_mode and contained:
+        net_state = EvidenceState.INFORMATIONAL
+        net_app = "not_applicable"
+        net_text = "host label has no per-job container network to isolate."
+    else:
+        net_state = EvidenceState.INDETERMINATE
+        net_app = "undetermined"
+        net_text = (
+            "host label has no per-job container network to isolate."
+            if host_mode
+            else net_msg
+        ) + reason_suffix
     findings.append(
         finding(
             "FG-RUNNER-NETWORK",
@@ -324,20 +377,9 @@ def review(snapshot: RunnerSnapshot, *, now=None):
             scope="operator-snapshot",
             source="operator-declared",
             status=net_status if net_applicable else Status.INFO,
-            state=EvidenceState.ASSESSED
-            if net_applicable
-            else EvidenceState.INFORMATIONAL,
-            applicability="applicable" if net_applicable else "not_applicable",
-            reason=(
-                (
-                    "host networking removes container-to-host network isolation."
-                    if snapshot.network == "host"
-                    else "Declared network mode."
-                )
-                + reason_suffix
-                if net_applicable
-                else "host label has no per-job container network to isolate."
-            ),
+            state=net_state,
+            applicability=net_app,
+            reason=net_text,
             references=(provider.runner.config_source,),
         )
     )
@@ -384,6 +426,25 @@ def review(snapshot: RunnerSnapshot, *, now=None):
         "declared-experimental": Status.WARN,
         "unknown": Status.WARN,
     }[snapshot.plugin_usage]
+    if plugin_applicable:
+        plugin_state = EvidenceState.ASSESSED
+        plugin_app = "applicable"
+        plugin_reason = (
+            "Forgejo Runner >=13.1.0 plugin protocol is alpha with no stability "
+            "guarantee; VersionSec does not evaluate a custom plugin implementation "
+            "it cannot see." + reason_suffix
+        )
+    elif plugin_supported and snapshot.plugin_usage != "unused":
+        plugin_state = EvidenceState.INDETERMINATE
+        plugin_app = "undetermined"
+        plugin_reason = (
+            "Experimental plugin execution engine usage could not be assessed."
+            + reason_suffix
+        )
+    else:
+        plugin_state = EvidenceState.INFORMATIONAL
+        plugin_app = "not_applicable"
+        plugin_reason = "Plugin engine unused or not supported by this runner_product/runner_version."
     findings.append(
         finding(
             "FG-RUNNER-PLUGIN",
@@ -396,19 +457,9 @@ def review(snapshot: RunnerSnapshot, *, now=None):
             scope="operator-snapshot",
             source="operator-declared",
             status=plugin_status if plugin_applicable else Status.INFO,
-            state=(
-                EvidenceState.ASSESSED
-                if plugin_applicable
-                else EvidenceState.INFORMATIONAL
-            ),
-            applicability="applicable" if plugin_applicable else "not_applicable",
-            reason=(
-                "Forgejo Runner >=13.1.0 plugin protocol is alpha with no stability "
-                "guarantee; VersionSec does not evaluate a custom plugin implementation "
-                "it cannot see." + reason_suffix
-                if plugin_applicable
-                else "Plugin engine unused or not supported by this runner_product/runner_version."
-            ),
+            state=plugin_state,
+            applicability=plugin_app,
+            reason=plugin_reason,
             references=(provider.runner.security_source,),
         )
     )

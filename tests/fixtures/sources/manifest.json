@@ -65,6 +65,22 @@
       "supported_conclusion": "Fixed release 16.0.4 only; no affected introduction boundary.",
       "limitations": "Release notes establish fixed releases, not an affected range; other versions remain undetermined. Bytes re-verified unchanged on 2026-09-11.",
       "catalog_record_id": "FG-FJ-TEMPLATE-20260910"
+    },
+    {
+      "source_id": "gitea-GHSA-rcr6-4jqh-j84m",
+      "file": "gitea-GHSA-rcr6-4jqh-j84m.json",
+      "canonical_advisory_url": "https://github.com/go-gitea/gitea/security/advisories/GHSA-rcr6-4jqh-j84m",
+      "retrieval_url": "https://api.github.com/repos/go-gitea/gitea/security-advisories/GHSA-rcr6-4jqh-j84m",
+      "resolved_url": "https://api.github.com/repos/go-gitea/gitea/security-advisories/GHSA-rcr6-4jqh-j84m",
+      "retrieved_at_utc": "2026-12-06",
+      "media_type": "application/vnd.github+json",
+      "upstream_revision_or_tag": "GHSA-rcr6-4jqh-j84m",
+      "raw_bytes_sha256": "e85959222aa04cbd50fa659f946253179263c9a985068f240b6aa2e61d9d1088",
+      "selected_record_id": "GHSA-rcr6-4jqh-j84m",
+      "selected_record_location": "Single advisory record endpoint; the whole response body is the one record.",
+      "supported_conclusion": "Version posture only for affected >=1.17, <1.27.1 and fixed 1.27.1 (extrapolated to 1.27.3); critical severity and CISA KEV per upstream record.",
+      "limitations": "GitHub advisory API bodies carry review timestamps and may be edited upstream; the frozen bytes define the checked hash.",
+      "catalog_record_id": "FG-CVE-60004"
     }
   ]
 }

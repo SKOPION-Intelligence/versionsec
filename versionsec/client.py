@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
+import socket
 import time
 from urllib.parse import urlsplit
 
@@ -12,6 +14,56 @@ from .urls import normalize_target_url
 from .version import __version__
 
 _UA = f"VersionSec-by-SKOPION/{__version__} (read-only; own-authorized-only)"
+
+
+def _is_non_public_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+        or getattr(ip, "is_site_local", False)
+        or not ip.is_global
+    )
+
+
+def _assert_public_target(base_url: str) -> None:
+    parsed = urlsplit(base_url)
+    host = parsed.hostname
+    if not host:
+        raise ValueError("Target URL has no hostname")
+    if "%" in host:
+        raise ValueError("Private or scoped target address refused by --deny-private")
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        try:
+            infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        except OSError as exc:
+            raise ValueError(
+                "Target hostname could not be resolved to a public address"
+            ) from exc
+        if not infos:
+            raise ValueError("Target hostname resolved no addresses")
+        for _family, _kind, _proto, _canon, sockaddr in infos:
+            raw_addr = sockaddr[0]
+            if "%" in raw_addr:
+                raise ValueError(
+                    "Private or scoped target address refused by --deny-private"
+                )
+            resolved = ipaddress.ip_address(raw_addr)
+            if _is_non_public_ip(resolved):
+                raise ValueError(
+                    "Private or non-public resolved address refused by --deny-private"
+                )
+        return
+    if _is_non_public_ip(ip):
+        raise ValueError("Private or non-public target IP refused by --deny-private")
 
 
 class ForgeClient:
@@ -26,8 +78,12 @@ class ForgeClient:
         request_budget: int = 12,
         total_timeout: float = 60.0,
         body_limit: int = 262144,
+        deny_private: bool = False,
     ) -> None:
         self.base = normalize_target_url(base_url)
+        self._deny_private = bool(deny_private)
+        if self._deny_private:
+            _assert_public_target(self.base)
         if verify is False:
             raise ValueError("Certificate verification cannot be disabled")
         if not 0 < timeout <= 10 or not 0 < total_timeout <= 60:
@@ -68,6 +124,8 @@ class ForgeClient:
             raise ValueError("Refusing non-allowlisted read-only path")
         if auth and path != "/api/v1/version":
             raise ValueError("Authentication is limited to the version read")
+        if self._deny_private:
+            _assert_public_target(self.base)
         async with self._lock:
             remaining = self._deadline - time.monotonic()
             if self.request_count >= self._budget or remaining <= 0:

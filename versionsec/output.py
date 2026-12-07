@@ -57,7 +57,10 @@ def render_outputs(result, paths):
             render_json(result)
             if fmt == "json"
             else (
-                json.dumps(to_sarif(result), sort_keys=True, indent=2) + "\n"
+                json.dumps(
+                    to_sarif(result), sort_keys=True, indent=2, ensure_ascii=True
+                )
+                + "\n"
                 if fmt == "sarif"
                 else render_markdown(result)
             )
