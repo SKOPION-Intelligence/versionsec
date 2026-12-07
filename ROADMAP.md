@@ -10,17 +10,16 @@
 - Attained OpenSSF Best Practices Passing (`#14605`, 67/67 criteria), OpenSSF Scorecard `8.1/10`, Sigstore Rekor `#77220424`, and attached `.sigstore.json` verification bundles to `v0.7.3` GitHub Releases.
 - Disclosed remaining structural deficits explicitly: 1 human maintainer (`Code-Review: 0`), unmeasured branch coverage, org-level 2FA enforcement disabled, unsigned git release tags, and no third-party security audit yet.
 
-### Phase 1 (2026 H2 – 2027 H1, v0.8.x): Governance, Second Maintainer, Pilots & Silver Completion
-- **Governance & Repo Hygiene:** Org-level 2FA (`OSPS-AC-01.01` / `require_2FA` / `secure_2FA`) and initial `good-first-issue` starter tasks (`#84`, `#85`, `#86`) are active as of `v0.7.4`; adopt commit Developer Certificate of Origin (`dco`) checks and maintain contributor documentation (`ARCHITECTURE.md`, `ASSURANCE_CASE.md`, `PILOTS.md`, `CODEOWNERS`).
-- **Grant-Funded Co-Maintainer (`bus_factor >= 2`):** Allocate public-interest OSS grant support to onboard an independent second reviewer/co-maintainer (`contributors_unassociated >= 2`) and enforce two-person approval on `main` (100% required on `client.py`, `safety.py`, `schemas/`, `release.yml`).
-- **Coverage & Fuzz Persistence:** Maintain `--cov-branch --cov-fail-under=91.28` in `.github/workflows/ci.yml` (`93.17%` combined Python 3.12 CI coverage in `v0.7.4`, `87.71%` local pure branch coverage measured on `99660d3`); persist ClusterFuzzLite corpora across batch runs.
-- **Self-Hosted Pilot Cohort 1 & Matrix Expansion:** Onboard 5–10 university, NGO, and OSS foundation pilots via `docs/PILOTS.md`; evaluate offline `[migrations]` mirror SSRF snapshot keys (`ALLOWED_DOMAINS`, `BLOCKED_DOMAINS`, `ALLOW_LOCALNETWORKS`) and upstream-frozen catalog additions.
+### Phase 1 (2027 Q2–Q3, v0.8.x, subject to public-interest grant support): Redacted Extractors, Signed Feeds, Pilots & Co-Maintainer Onboarding
+- **Secret-Redacting Offline Extractors & Signed Advisory Feeds:** Conduct intake interviews with 6–8 volunteer self-hosting teams and security clinics (`docs/PILOTS.md`); ship `v0.8.0` with local secret-redacting snapshot extractors for Forgejo and Gitea (eliminating manual JSON authoring) and signed, fork-isolated upstream/OSV advisory feeds.
+- **Signed Release Tags & Supply-Chain Integrity:** Sign release git tags (`version_tags_signed`), evaluate `[migrations]` mirror SSRF snapshot keys (`ALLOWED_DOMAINS`, `BLOCKED_DOMAINS`, `ALLOW_LOCALNETWORKS`), maintain `--cov-branch --cov-fail-under=91.28`, and persist ClusterFuzzLite corpora across batch runs.
+- **Governance & Co-Maintainer Onboarding (`bus_factor >= 2`):** Building on `v0.7.4` Org 2FA (`OSPS-AC-01.01`) and starter issues (`#84–#86`), adopt Developer Certificate of Origin (`dco`) checks, maintain contributor docs (`ARCHITECTURE.md`, `ASSURANCE_CASE.md`, `PILOTS.md`, `CODEOWNERS`), and start onboarding one or two independent co-maintainers (`contributors_unassociated >= 2`) from hoster and clinic communities.
 
-### Phase 2 (2027 H2 – 2028 H1, v0.9.x – v1.0.0): External Security Audit, SLSA & OpenSSF Gold
-- **Independent Security Review:** Commission and publish findings from an external security review covering HTTP transport boundaries, Pydantic snapshot parsers, and CI promotion gates (`security_review`).
-- **Signed Tags, Automated Release Bundles & Determinism:** Sign release git tags (`version_tags_signed`), publish `.sigstore.json` / SLSA v1.x provenance bundles directly during release promotion (`signed_releases`), and verify bit-for-bit reproducible builds (`build_reproducible`).
-- **OpenSSF Silver -> Gold & OSPS Baseline L1–L3:** With OSPS Baseline Level 1 (`100%`) and `test_branch_coverage80` completed in `v0.7.4`, close the remaining Silver/Gold governance and testing criteria (`two_person_review`, SPDX headers, independent security review) and document full OSPS Baseline Level 2–3 parity.
-- **v1.0.0 Stability:** Freeze `versionsec` JSON/SARIF contracts and publish multi-release deprecation schedule for the `forgeguard` shim.
+### Phase 2 (2027 Q4 – 2028 Q2, v0.9.x – v1.0.0): Nextcloud Core Provider, Pilot Clinics, External Review & OpenSSF Silver
+- **Nextcloud Core Provider (`v0.9.0`):** Add read-only live posture checks, a safe non-executing offline config snapshot extractor, and a Nextcloud server advisory catalog (complementing external checks with fail-honest local evidence), validated across pilot clinic rounds.
+- **Remediation Guides & SAFETAG Checklists:** Publish plain-language remediation guides (`EN`, `DE`, `PL`) plus optional checklists mapping findings to SAFETAG workflows and EU baseline hygiene rules.
+- **Independent Security Review & OpenSSF Silver Completion:** Commission and publish findings from a focused external security review covering transport boundaries, secret-redaction extractors, and CI promotion gates (`security_review`); enforce two-person co-maintainer review on `main` (`two_person_review`) to complete **OpenSSF Silver** (`v1.0.0`), advancing toward OpenSSF Gold, deterministic reproducible builds (`build_reproducible`), and OSPS Baseline Level 2–3 parity.
+- **v1.0.0 Stability & Clinic Artifacts:** Freeze `versionsec` JSON/SARIF contracts, publish a multi-release deprecation schedule for the `forgeguard` shim, release an exploratory aggregate pilot misconfiguration report, and publish an open clinic facilitator handbook.
 
 ### Phase 3 (2028 H2 – 2029, v1.x): EU CRA Readiness & Forge Federation Posture
 - **EU CRA Operational Evidence Mapping:** Publish deterministic audit mappings connecting `FG-*` identifiers, OASIS SARIF 2.1.0 outputs, and frozen catalog SHA-256 receipts to self-hosted forge secure-default and vulnerability-handling workflows (non-certification technical evidence only).
@@ -28,7 +27,7 @@
 - **Offline Signed Advisory Catalogs:** Support cryptographic verification of standalone offline advisory catalog snapshots for air-gapped university and civic environments.
 
 ### Phase 4 (2030 Horizon, v2.x): Institutional Continuity
-- **Multi-Organization Co-Stewardship:** Formalize shared repository, PyPI, and signing governance between SKOPION Intelligence and at least one independent academic or public-interest OSS foundation (`access_continuity` < 7 days).
+- **Community / Nonprofit Governance Transition:** Transition repository, PyPI publishing, and advisory signing governance toward an independent community maintainer team or nonprofit fiscal host (or multi-organization public-interest OSS foundation co-stewardship) so no single person or sole proprietor retains exclusive control (`access_continuity` < 7 days).
 - **Localization & Accessibility Refinements:** Maintain screen-reader-safe CLI reports and evaluate optional localization catalogs if requested by public-sector operators.
 
 ### Permanent Scope Exclusions (2026–2030)

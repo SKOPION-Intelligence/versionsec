@@ -19,17 +19,17 @@ Scorecard is an automated assessment of selected repository practices at a point
 time, for one commit, under the permissions the analysis had. It is not a
 certification and not an audit.
 
-**Current result, published by the official service**
+**Point-in-time recorded baseline (see live badge and API for latest `main`)**
 
 | Field | Value |
 |---|---|
-| Score | **8.2 / 10** |
-| Measured | 2026-12-07T11:13:28Z |
-| Commit | `c6016baf63d719540104b3cddaf3a7f5dbf93f67` |
+| Score | **8.3 / 10** |
+| Measured | 2026-12-07T11:55:41Z |
+| Commit | `0ad4c7ff3e51f37152314896ae56a7c8d9927d30` |
 | Tool | Scorecard v5.6.0 (`61e84743356275f6ffca23b1b2f2cb945e19eb96`) |
 | Source | [api.scorecard.dev](https://api.scorecard.dev/projects/github.com/SKOPION-Intelligence/versionsec) · [viewer](https://scorecard.dev/viewer/?uri=github.com/SKOPION-Intelligence/versionsec) |
 
-Published by the official OpenSSF Scorecard API after workflow run 47807887522 succeeded on `c6016baf` (`v0.7.4`).
+Published by the official OpenSSF Scorecard API after workflow run 47814860255 succeeded on `0ad4c7ff` (post-`v0.7.4` docs sync).
 
 **Earlier measurements, kept for history:**
 
@@ -43,6 +43,7 @@ Published by the official OpenSSF Scorecard API after workflow run 47807887522 s
 | 8.1 | 2026-12-07T01:56:06Z | `c159cb7f` | OpenSSF Best Practices Passing (#14605) reflected (`CII-Best-Practices: 5`) |
 | 8.2 | 2026-12-07T10:00:53Z | `ae5d4acf` | post-PR #83 hardening baseline (`Pinned-Dependencies: 9`) |
 | 8.2 | 2026-12-07T11:13:28Z | `c6016baf` | `v0.7.4` release commit (`Signed-Releases: 1`, `CII-Best-Practices: 5`, `Pinned-Dependencies: 9`) |
+| 8.3 | 2026-12-07T11:55:41Z | `0ad4c7ff` | post-PR #92 docs sync; both `v0.7.3` and `v0.7.4` `.sigstore.json` assets scored (`Signed-Releases: 3`) |
 
 The 7.3 → 7.9 movement came from two specific changes, not from tuning: `Fuzzing`
 went 0 → 10 when a real ClusterFuzzLite integration landed, and
@@ -60,7 +61,7 @@ These are reported as measured. None of them is removed from this page.
 | Branch-Protection | -1 | Not a finding. The analysis token could not read the protection settings. Verified directly: `main` requires 5 status checks with strict mode, blocks force pushes and deletions, requires conversation resolution, and **enforces the rules on administrators**. |
 | Code-Review | 0 | Accurate. 0 of 16 changesets carried an approving review. This is a single-maintainer project with no second human reviewer; PRs and green CI are not a substitute, and no reviewer is going to be invented to raise the number. |
 | Contributors | 3 | Accurate. Scorecard v5.6.0 detects 1 contributing organization (single human contributor plus Dependabot), so organizational diversity remains limited. |
-| Signed-Releases | 1 | `c6016baf` scored `v0.7.3` `.sigstore.json` release bundles and ran ~1 minute before `v0.7.4` GitHub Release assets were attached; both `v0.7.3` and `v0.7.4` now carry detached `.sigstore.json` bundles (`gh attestation verify` passes), earlier PyPI releases (`0.7.2`, `0.7.1`, `0.7.0`, `0.6.0`, `0.5.0`) retain PEP 740 / CI provenance, and git release tags remain annotated and unsigned. |
+| Signed-Releases | 3 | `0ad4c7ff` scores detached `.sigstore.json` bundles on both `v0.7.3` and `v0.7.4` (`gh attestation verify` passes); earlier PyPI releases (`0.7.2`–`0.5.0`) retain PEP 740 / CI provenance, `0.2.0`–`0.2.2` are tag-only, and git release tags remain annotated and unsigned. |
 | CII-Best-Practices | 5 | Accurate for Passing badge (`100%`, `#14605`); OpenSSF Silver/Gold completion (`7`/`10`) remains in progress. |
 | Pinned-Dependencies | 9 | Accurate, and the remainder is a detection limit. Every third-party Action is pinned by commit SHA, every index install runs under `--require-hashes`, and the fuzzing base image is pinned by digest. The one remaining deduction is `pip3 install --no-deps .` in the fuzzing build, which installs the checked-out source rather than a downloaded artifact; there is nothing to hash. |
 
