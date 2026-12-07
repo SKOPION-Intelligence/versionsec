@@ -19,3 +19,14 @@ Please include:
 Do not submit reports based on scanning third-party instances without authorization. Do not include sensitive values in reports.
 
 VersionSec is a defensive self-check tool for operators assessing their own authorized systems.
+
+## Response Process and Target Timelines
+
+- **Acknowledgement:** Maintainers target acknowledging private reports within `3` business days.
+- **Triage and validation:** Confirmed reports affecting bounded network safety, file handling, or snapshot parsing target triage assessment within `14` days.
+- **Coordinated disclosure:** Critical and high-severity vulnerabilities target remediation within `30` days (`<= 60` days maximum for medium+ issues) alongside a GitHub Security Advisory (`GHSA`) and PyPI patch release.
+- **No silent fixes:** Security fixes are disclosed through `CHANGELOG.md` notes and repository advisories once patched packages are live.
+
+## Reporter Credit Policy
+
+Verifiable reporters who follow coordinated private disclosure and avoid unauthorized third-party scanning may opt in to explicit credit in the published GitHub Security Advisory and `CHANGELOG.md` release notes (or remain anonymous upon request).

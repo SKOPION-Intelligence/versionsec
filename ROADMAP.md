@@ -1,5 +1,38 @@
 # Roadmap
 
+## Active Horizon (2026–2030)
+
+### 2026 Q4 Baseline — v0.7.3 (Shipped)
+- Transferred repository stewardship to SKOPION Intelligence (`versionsec.com`), shipping the `versionsec` canonical CLI, `forgeguard==0.7.3` compatibility shim, `--deny-private` DNS/IP SSRF enforcement, `O_NOFOLLOW` descriptor checks, SARIF logical target/runner isolation, and `FG-CVE-60004`.
+- Attained OpenSSF Best Practices Passing (`#14605`, 67/67 criteria), OpenSSF Scorecard `8.1/10`, Sigstore Rekor `#77220424`, and attached `.sigstore.json` verification bundles to `v0.7.3` GitHub Releases.
+- Disclosed remaining structural deficits explicitly: 1 human maintainer (`Code-Review: 0`), unmeasured branch coverage, org-level 2FA enforcement disabled, unsigned git release tags, and no third-party security audit yet.
+
+### Phase 1 (2026 H2 – 2027 H1, v0.8.x): Governance, Second Maintainer, Pilots & Silver Completion
+- **Governance & Repo Hygiene:** Enable org-level 2FA enforcement (`OSPS-AC-01.01` / `require_2FA`), adopt commit Developer Certificate of Origin (`dco`) checks, curate `good-first-issue` starter tasks, and expand contributor documentation (`ARCHITECTURE.md`, `ASSURANCE_CASE.md`, `PILOTS.md`, `CODEOWNERS`).
+- **Grant-Funded Co-Maintainer (`bus_factor >= 2`):** Allocate public-interest OSS grant support to onboard an independent second reviewer/co-maintainer (`contributors_unassociated >= 2`) and enforce two-person approval on `main` (100% required on `client.py`, `safety.py`, `schemas/`, `release.yml`).
+- **Coverage & Fuzz Persistence:** Gate `--cov-branch --cov-fail-under=80` alongside statement coverage in `.github/workflows/ci.yml`; persist ClusterFuzzLite corpora across batch runs.
+- **Self-Hosted Pilot Cohort 1 & Matrix Expansion:** Onboard 5–10 university, NGO, and OSS foundation pilots via `docs/PILOTS.md`; evaluate offline `[migrations]` mirror SSRF snapshot keys (`ALLOWED_DOMAINS`, `BLOCKED_DOMAINS`, `ALLOW_LOCALNETWORKS`) and upstream-frozen catalog additions.
+
+### Phase 2 (2027 H2 – 2028 H1, v0.9.x – v1.0.0): External Security Audit, SLSA & OpenSSF Gold
+- **Independent Security Review:** Commission and publish findings from an external security review covering HTTP transport boundaries, Pydantic snapshot parsers, and CI promotion gates (`security_review`).
+- **Signed Tags, Automated Release Bundles & Determinism:** Sign release git tags (`version_tags_signed`), publish `.sigstore.json` / SLSA v1.x provenance bundles directly during release promotion (`signed_releases`), and verify bit-for-bit reproducible builds (`build_reproducible`).
+- **OpenSSF Silver -> Gold & OSPS Baseline L1–L3:** Close remaining Silver/Gold governance and testing criteria (`two_person_review`, `test_branch_coverage80`, SPDX headers, security review) and document full OSPS Baseline Level 1–3 parity.
+- **v1.0.0 Stability:** Freeze `versionsec` JSON/SARIF contracts and publish multi-release deprecation schedule for the `forgeguard` shim.
+
+### Phase 3 (2028 H2 – 2029, v1.x): EU CRA Readiness & Forge Federation Posture
+- **EU CRA Operational Evidence Mapping:** Publish deterministic audit mappings connecting `FG-*` identifiers, OASIS SARIF 2.1.0 outputs, and frozen catalog SHA-256 receipts to self-hosted forge secure-default and vulnerability-handling workflows (non-certification technical evidence only).
+- **Forgejo / Gitea Federation Posture Controls:** Add read-only, allowlisted single-instance federation exposure checks (`[federation]`, ActivityPub/NodeInfo alignment against `public`/`private` policy) without remote instance discovery.
+- **Offline Signed Advisory Catalogs:** Support cryptographic verification of standalone offline advisory catalog snapshots for air-gapped university and civic environments.
+
+### Phase 4 (2030 Horizon, v2.x): Institutional Continuity
+- **Multi-Organization Co-Stewardship:** Formalize shared repository, PyPI, and signing governance between SKOPION Intelligence and at least one independent academic or public-interest OSS foundation (`access_continuity` < 7 days).
+- **Localization & Accessibility Refinements:** Maintain screen-reader-safe CLI reports and evaluate optional localization catalogs if requested by public-sector operators.
+
+### Permanent Scope Exclusions (2026–2030)
+No hosted SaaS control plane, commercial tiers, user telemetry, active exploitation, or internet-wide discovery will ever be added to VersionSec.
+
+---
+
 ## 0.6.0 Control Plane Hardening
 
 Adds offline runner posture review (`versionsec runner review`): execution engine isolation,

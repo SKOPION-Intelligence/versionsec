@@ -1,0 +1,5 @@
+# Default code owner while VersionSec operates with a single human maintainer.
+# Once a second co-maintainer joins, critical boundaries (versionsec/client.py,
+# versionsec/safety.py, versionsec/schemas/, .github/workflows/) will require
+# two-person review before merge. See GOVERNANCE.md and docs/REVIEW.md.
+* @dzeusking-dev

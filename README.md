@@ -82,6 +82,8 @@ JSON uses forgeguard.assessment.v1 with a packaged schema. SARIF 2.1.0 is schema
 
 ## Documentation
 
+- [Architecture & defense boundaries](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/ARCHITECTURE.md), [security assurance case](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/ASSURANCE_CASE.md), and [operator pilot program](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/PILOTS.md)
+- [Community & pilot Discussions](https://github.com/SKOPION-Intelligence/versionsec/discussions) and [2026–2030 roadmap](https://github.com/SKOPION-Intelligence/versionsec/blob/main/ROADMAP.md)
 - [Migration and exit codes](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/MIGRATION_0_5.md)
 - [Security model](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/SECURITY_MODEL.md) and [authorized use](https://github.com/SKOPION-Intelligence/versionsec/blob/main/AUTHORIZED_USE.md)
 - [Scoring](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/SCORING.md), [checks](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/CHECKS.md), [upstream evidence](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/UPSTREAM.md)
