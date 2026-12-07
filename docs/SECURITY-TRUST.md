@@ -24,12 +24,12 @@ certification and not an audit.
 | Field | Value |
 |---|---|
 | Score | **8.0 / 10** |
-| Measured | 2026-12-06T21:08:18Z |
-| Commit | `e454e5ba89db9797441edde43e176571e6948846` |
+| Measured | 2026-12-07T00:44:57Z |
+| Commit | `e365ecc348706acc6477a41b8bfbb4719cdd08c9` |
 | Tool | Scorecard v5.6.0 (`61e84743356275f6ffca23b1b2f2cb945e19eb96`) |
 | Source | [api.scorecard.dev](https://api.scorecard.dev/projects/github.com/SKOPION-Intelligence/versionsec) · [viewer](https://scorecard.dev/viewer/?uri=github.com/SKOPION-Intelligence/versionsec) |
 
-Published by the official OpenSSF Scorecard API after workflow run 47701971036 succeeded on `e454e5ba`.
+Published by the official OpenSSF Scorecard API on `e365ecc3` (`v0.7.3`).
 
 **Earlier measurements, kept for history:**
 
@@ -38,7 +38,8 @@ Published by the official OpenSSF Scorecard API after workflow run 47701971036 s
 | 6.5 | 2026-09-04T13:39:26Z | `fa48e281` | before the ForgeGuard → VersionSec rename |
 | 7.3 | 2026-09-12T09:01:29Z | `7fff4d6d` | after 0.7.2, before dependency hash-pinning and fuzzing |
 | 7.9 | 2026-09-12T18:29:10Z | `8373303c` | prior baseline before SKOPION Intelligence transfer and dependency refresh |
-| 8.0 | 2026-12-06T21:08:18Z | `e454e5ba` | current |
+| 8.0 | 2026-12-06T21:08:18Z | `e454e5ba` | prior v0.7.3 release candidate measurement |
+| 8.0 | 2026-12-07T00:44:57Z | `e365ecc3` | baseline on `v0.7.3` prior to OpenSSF Passing completion |
 
 The 7.3 → 7.9 movement came from two specific changes, not from tuning: `Fuzzing`
 went 0 → 10 when a real ClusterFuzzLite integration landed, and
@@ -57,7 +58,7 @@ These are reported as measured. None of them is removed from this page.
 | Code-Review | 0 | Accurate. 0 of 16 changesets carried an approving review. This is a single-maintainer project with no second human reviewer; PRs and green CI are not a substitute, and no reviewer is going to be invented to raise the number. |
 | Contributors | 3 | Accurate. Scorecard v5.6.0 detects 1 contributing organization (single human contributor plus Dependabot), so organizational diversity remains limited. |
 | Signed-Releases | 0 | Detection limit, not a missing signature. The check looks for `*.sig`, `*.asc`, `*.intoto.jsonl` and similar **among the release assets**. This project's provenance lives in GitHub's attestation store instead, and in PyPI's PEP 740 records. Both verify — see below. |
-| CII-Best-Practices | 0 | Project [14605](https://www.bestpractices.dev/en/projects/14605) (`96%`, `in_progress`, no badge earned yet) now points to `https://github.com/SKOPION-Intelligence/versionsec` and `https://versionsec.com`; Scorecard had no passing badge recorded at the baseline snapshot while the remaining passing criteria are being completed. |
+| CII-Best-Practices | 2 | Score recorded at `e365ecc348` prior to the `2026-12-07T01:30:40Z` Passing completion on project [14605](https://www.bestpractices.dev/en/projects/14605); re-evaluated on the next Scorecard run on `main`. |
 | Pinned-Dependencies | 9 | Accurate, and the remainder is a detection limit. Every third-party Action is pinned by commit SHA, every index install runs under `--require-hashes`, and the fuzzing base image is pinned by digest. The one remaining deduction is `pip3 install --no-deps .` in the fuzzing build, which installs the checked-out source rather than a downloaded artifact; there is nothing to hash. |
 
 `Vulnerabilities: 10` means no advisory was matched at scan time against the sources
@@ -65,25 +66,18 @@ the check consults. It is not a statement that the software has no vulnerabiliti
 
 ## OpenSSF Best Practices Badge and OSPS Baseline
 
-**Status: registered and in progress. No badge has been earned.**
+**Status: Passing (100% of 67 Passing criteria, self-certified on 2026-12-07).**
 
 | Field | Value |
 |---|---|
 | Project | [14605](https://www.bestpractices.dev/en/projects/14605) |
 | Series | Metal / Passing |
-| Progress | 96% of the 67 Passing criteria |
-| Badge level | `in_progress` — **not** `passing` |
+| Progress | 100% (67/67 Passing criteria) |
+| Badge level | `passing` (self-certified) |
 | Registered | 2026-09-12 |
+| Updated | 2026-12-07T01:30:40Z |
 
-Note: entry `14605` was registered prior to the `2026-11-26` repository stewardship transfer to `SKOPION-Intelligence/versionsec`; its repository URL and description metadata await Web-UI update.
-
-The remaining two criteria, `know_secure_design` and `know_common_errors`, are
-personal attestations about a primary developer's knowledge. They can only be
-answered by that person and are deliberately left unanswered until they are.
-
-Until the public entry shows `passing`, the correct description of this project is
-"working towards the OpenSSF Best Practices passing badge". Any wording that implies
-the badge has been awarded is false.
+Entry `14605` points to `https://github.com/SKOPION-Intelligence/versionsec` and `https://versionsec.com` with current project description metadata. On `2026-12-07`, the primary maintainer added the missing documentation URL references on `vulnerability_report_process` (`SECURITY.md`, `/.well-known/security.txt`, `security-insights.yml`) and attested `know_secure_design` and `know_common_errors`.
 
 `.bestpractices.json` in this repository holds evidence-backed proposals for OSPS
 Baseline criteria. It is a working document. It is not a submission, not an awarded
@@ -118,5 +112,5 @@ signing identity exists for this project, and none was improvised.
 - Fuzzing runs on changed code per pull request and nightly, but the corpus is not
   persisted between runs, so coverage per run is bounded.
 - Release tags are unsigned; provenance lives in artifact attestations instead.
-- No OpenSSF Best Practices badge has been earned.
+- OpenSSF Best Practices Passing badge (#14605) is earned via maintainer self-certification; Silver/Gold badges and independent third-party audits are not yet completed.
 - Scans and tests are bounded by their scope, tool version, date and advisory data.
