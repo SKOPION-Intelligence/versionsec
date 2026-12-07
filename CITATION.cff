@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+title: VersionSec
+message: "If you use or reference VersionSec in a security clinic, audit, or research work, please cite it using the metadata from this file."
+type: software
+authors:
+  - family-names: Joachimiak
+    given-names: Bartosz
+    alias: dzeusking-dev
+    email: bj@versionsec.com
+    affiliation: SKOPION Intelligence
+repository-code: "https://github.com/SKOPION-Intelligence/versionsec"
+url: "https://versionsec.com"
+abstract: "Read-only security posture review CLI for explicitly authorized self-hosted Gitea and Forgejo instances, including zero-network offline configuration and CI runner snapshot reviews."
+keywords:
+  - security-posture
+  - gitea
+  - forgejo
+  - self-hosted
+  - sarif
+  - offline-first
+  - devsecops
+  - python
+license: Apache-2.0
+version: "0.7.4"
+date-released: "2026-12-07"
