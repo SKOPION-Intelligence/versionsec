@@ -1,7 +1,7 @@
 header:
   schema-version: 2.2.0
-  last-updated: '2026-11-26'
-  last-reviewed: '2026-11-26'
+  last-updated: '2026-12-07'
+  last-reviewed: '2026-12-07'
   url: https://raw.githubusercontent.com/SKOPION-Intelligence/versionsec/main/security-insights.yml
   comment: This single-repository file reports current practices and makes no certification claim.
 project:

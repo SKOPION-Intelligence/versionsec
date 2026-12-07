@@ -3,7 +3,7 @@
 ## Active Horizon (2026–2030)
 
 ### 2026 Q4 Baseline — v0.7.4 (Shipped, builds on v0.7.3)
-- Shipped PR `#83` (`ae5d4acf`) security hardening across HTTP DNS pinning, expanded SSRF ranges, bounded decompression, exporter escaping, ReDoS-safe semver parsing, and offline hash-pinned `--no-build-isolation` CI (`487` tests, `>=93%` combined CI coverage, OpenSSF Scorecard `8.2/10`, Best Practices `#14605` Passing `100%` / Silver `89%` / Gold `52%`).
+- Shipped PR `#83` (`ae5d4acf`) and `v0.7.4` (PR `#90`, `c6016baf`) security hardening across HTTP DNS pinning, expanded SSRF ranges, bounded decompression, exporter escaping, ReDoS-safe semver parsing, and offline hash-pinned `--no-build-isolation` CI (`487` tests, `93.17%` combined Python 3.12 CI coverage under `--cov-branch`, Sigstore `#77450980`, org-level 2FA enforced with secure methods required, OpenSSF Scorecard `8.2/10`, Best Practices `#14605` Passing `100%` / Silver `89%` / Gold `61%` / OSPS Baseline L1 `100%` [`24/24`: `23 Met`, `1 N/A`]).
 
 ### Prior 2026 Q4 Stewardship Milestone — v0.7.3
 - Transferred repository stewardship to SKOPION Intelligence (`versionsec.com`), shipping the `versionsec` canonical CLI, `forgeguard==0.7.3` compatibility shim, `--deny-private` DNS/IP SSRF enforcement, `O_NOFOLLOW` descriptor checks, SARIF logical target/runner isolation, and `FG-CVE-60004`.
@@ -11,15 +11,15 @@
 - Disclosed remaining structural deficits explicitly: 1 human maintainer (`Code-Review: 0`), unmeasured branch coverage, org-level 2FA enforcement disabled, unsigned git release tags, and no third-party security audit yet.
 
 ### Phase 1 (2026 H2 – 2027 H1, v0.8.x): Governance, Second Maintainer, Pilots & Silver Completion
-- **Governance & Repo Hygiene:** Enable org-level 2FA enforcement (`OSPS-AC-01.01` / `require_2FA`), adopt commit Developer Certificate of Origin (`dco`) checks, curate `good-first-issue` starter tasks, and expand contributor documentation (`ARCHITECTURE.md`, `ASSURANCE_CASE.md`, `PILOTS.md`, `CODEOWNERS`).
+- **Governance & Repo Hygiene:** Org-level 2FA (`OSPS-AC-01.01` / `require_2FA` / `secure_2FA`) and initial `good-first-issue` starter tasks (`#84`, `#85`, `#86`) are active as of `v0.7.4`; adopt commit Developer Certificate of Origin (`dco`) checks and maintain contributor documentation (`ARCHITECTURE.md`, `ASSURANCE_CASE.md`, `PILOTS.md`, `CODEOWNERS`).
 - **Grant-Funded Co-Maintainer (`bus_factor >= 2`):** Allocate public-interest OSS grant support to onboard an independent second reviewer/co-maintainer (`contributors_unassociated >= 2`) and enforce two-person approval on `main` (100% required on `client.py`, `safety.py`, `schemas/`, `release.yml`).
-- **Coverage & Fuzz Persistence:** Gate `--cov-branch --cov-fail-under=80` alongside statement coverage in `.github/workflows/ci.yml`; persist ClusterFuzzLite corpora across batch runs.
+- **Coverage & Fuzz Persistence:** Maintain `--cov-branch --cov-fail-under=91.28` in `.github/workflows/ci.yml` (`93.17%` combined Python 3.12 CI coverage in `v0.7.4`, `87.71%` local pure branch coverage measured on `99660d3`); persist ClusterFuzzLite corpora across batch runs.
 - **Self-Hosted Pilot Cohort 1 & Matrix Expansion:** Onboard 5–10 university, NGO, and OSS foundation pilots via `docs/PILOTS.md`; evaluate offline `[migrations]` mirror SSRF snapshot keys (`ALLOWED_DOMAINS`, `BLOCKED_DOMAINS`, `ALLOW_LOCALNETWORKS`) and upstream-frozen catalog additions.
 
 ### Phase 2 (2027 H2 – 2028 H1, v0.9.x – v1.0.0): External Security Audit, SLSA & OpenSSF Gold
 - **Independent Security Review:** Commission and publish findings from an external security review covering HTTP transport boundaries, Pydantic snapshot parsers, and CI promotion gates (`security_review`).
 - **Signed Tags, Automated Release Bundles & Determinism:** Sign release git tags (`version_tags_signed`), publish `.sigstore.json` / SLSA v1.x provenance bundles directly during release promotion (`signed_releases`), and verify bit-for-bit reproducible builds (`build_reproducible`).
-- **OpenSSF Silver -> Gold & OSPS Baseline L1–L3:** Close remaining Silver/Gold governance and testing criteria (`two_person_review`, `test_branch_coverage80`, SPDX headers, security review) and document full OSPS Baseline Level 1–3 parity.
+- **OpenSSF Silver -> Gold & OSPS Baseline L1–L3:** With OSPS Baseline Level 1 (`100%`) and `test_branch_coverage80` completed in `v0.7.4`, close the remaining Silver/Gold governance and testing criteria (`two_person_review`, SPDX headers, independent security review) and document full OSPS Baseline Level 2–3 parity.
 - **v1.0.0 Stability:** Freeze `versionsec` JSON/SARIF contracts and publish multi-release deprecation schedule for the `forgeguard` shim.
 
 ### Phase 3 (2028 H2 – 2029, v1.x): EU CRA Readiness & Forge Federation Posture
