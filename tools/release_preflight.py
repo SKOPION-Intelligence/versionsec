@@ -30,7 +30,7 @@ EXPECTED_REPOSITORY = "SKOPION-Intelligence/versionsec"
 EXPECTED_WORKFLOW = ".github/workflows/ci.yml"
 EXPECTED_EVENT = "push"
 ALLOWED_SOURCE_REFS = {
-    "refs/heads/release/versionsec-0.7.3-hardening-stewardship",
+    "refs/heads/release/versionsec-0.7.4-audit-hardening",
 }
 _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 _DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")

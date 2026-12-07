@@ -2,7 +2,10 @@
 
 ## Active Horizon (2026–2030)
 
-### 2026 Q4 Baseline — v0.7.3 (Shipped)
+### 2026 Q4 Baseline — v0.7.4 (Shipped, builds on v0.7.3)
+- Shipped PR `#83` (`ae5d4acf`) security hardening across HTTP DNS pinning, expanded SSRF ranges, bounded decompression, exporter escaping, ReDoS-safe semver parsing, and offline hash-pinned `--no-build-isolation` CI (`487` tests, `>=93%` combined CI coverage, OpenSSF Scorecard `8.2/10`, Best Practices `#14605` Passing `100%` / Silver `89%` / Gold `52%`).
+
+### Prior 2026 Q4 Stewardship Milestone — v0.7.3
 - Transferred repository stewardship to SKOPION Intelligence (`versionsec.com`), shipping the `versionsec` canonical CLI, `forgeguard==0.7.3` compatibility shim, `--deny-private` DNS/IP SSRF enforcement, `O_NOFOLLOW` descriptor checks, SARIF logical target/runner isolation, and `FG-CVE-60004`.
 - Attained OpenSSF Best Practices Passing (`#14605`, 67/67 criteria), OpenSSF Scorecard `8.1/10`, Sigstore Rekor `#77220424`, and attached `.sigstore.json` verification bundles to `v0.7.3` GitHub Releases.
 - Disclosed remaining structural deficits explicitly: 1 human maintainer (`Code-Review: 0`), unmeasured branch coverage, org-level 2FA enforcement disabled, unsigned git release tags, and no third-party security audit yet.

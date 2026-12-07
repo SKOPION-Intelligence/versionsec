@@ -6,6 +6,22 @@ The format is based on Keep a Changelog, and this project adheres to semantic ve
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-07
+
+### Security
+
+- Pinned validated public IP addresses across `httpx`/`httpcore` connects in `versionsec/client.py` to prevent DNS rebinding TOCTOU races, and expanded non-public CIDR rejection to 6to4, Teredo, NAT64, CGNAT, and reserved IPv4/IPv6 ranges.
+- Enforced bounded streamed decompression (`zlib.decompressobj` with `max_length`, `Accept-Encoding: identity`), JSON nesting caps (`> 16` + `RecursionError` guard), strict RFC 3339 snapshot timestamps, C0/C1/BiDi and port-`0` URL rejection, `O_NONBLOCK|O_CLOEXEC` FIFO-safe descriptor reads, disabled Typer exception locals, Windows reserved device/junction guards, and multi-format atomic write rollback.
+- Bounded `_semver` regex execution against ReDoS (`len <= 128`, explicit caps), disambiguated `+gitea-*` version markers from Forgejo, froze advisory `Interval` and digest formats, prevented `NaN` emission in JSON exports, deduplicated SARIF rules, and hardened Markdown control/format escaping.
+
+### Changed
+
+- Widened `pydantic>=2.4,<3` alongside hash-pinned locks, hash-pinned `setuptools==84.2.1` and `wheel==0.48.0` in `requirements/{build,dev}.{in,txt}`, enforced `--no-build-isolation --no-index`, `--cov-branch`, and `SOURCE_DATE_EPOCH` in CI, hardened `release-bridge.yml` validation, added scoped `.gitleaks.toml` allowlist for synthetic test fixtures, and bumped the `forgeguard==0.7.4` compatibility bridge (`versionsec==0.7.4`).
+
+### Added
+
+- Regression suite `tests/test_security_hardening_audit_2026_12.py` bringing CI verification to 487 automated tests with Hypothesis property checks across Python 3.11 and 3.12.
+
 ## [0.7.3] - 2026-12-06
 
 ### Changed
