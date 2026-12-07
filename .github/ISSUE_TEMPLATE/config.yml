@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability report (private)
+    url: https://github.com/SKOPION-Intelligence/versionsec/security/advisories/new
+    about: Report suspected vulnerabilities privately via GitHub Security Advisories or security@versionsec.com (see SECURITY.md). Never post undisclosed vulnerabilities in public issues.
+  - name: Operator pilot & 2027 RFC feedback
+    url: https://github.com/SKOPION-Intelligence/versionsec/discussions/81
+    about: Share anonymized pilot notes, reverse-proxy edge cases, or 2027 local extractor / Nextcloud RFC feedback in GitHub Discussions.
