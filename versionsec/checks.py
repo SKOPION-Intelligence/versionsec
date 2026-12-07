@@ -15,13 +15,20 @@ _REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 
 
 def _semver(version: str | None) -> tuple[int, int, int] | None:
+    raw = (version or "").strip()
+    if len(raw) > 128:
+        return None
     match = re.fullmatch(
-        r"(\d+)\.(\d+)\.(\d+)(?:\+[0-9A-Za-z._-]+)?",
-        (version or "").strip(),
+        r"(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})(?:\+gitea)?",
+        raw,
+        flags=re.ASCII,
     )
     if match is None:
         return None
-    return tuple(int(part) for part in match.groups())  # type: ignore[return-value]
+    try:
+        return tuple(int(part) for part in match.groups())  # type: ignore[return-value]
+    except ValueError:
+        return None
 
 
 def _is_vulnerable(version: str | None) -> bool | None:
@@ -31,7 +38,9 @@ def _is_vulnerable(version: str | None) -> bool | None:
 
 
 def _looks_like_forgejo(version: str | None) -> bool:
-    return "forgejo" in (version or "").lower()
+    raw = (version or "").strip()
+    lower = raw.lower()
+    return "forgejo" in lower or lower.endswith("+gitea-1.22.0")
 
 
 async def _detect(
@@ -41,10 +50,11 @@ async def _detect(
 ) -> tuple[Target, bool]:
     declared_product = (product or "").strip().lower()
     gitea_declared = declared_product == "gitea"
+    cleaned_known = known_version.strip() or None if known_version is not None else None
     target = Target(
         url=client.base,
         forge="gitea" if gitea_declared else "unknown",
-        version=known_version,
+        version=cleaned_known,
         product_confirmed=gitea_declared,
         product_source="operator-declared" if gitea_declared else "unconfirmed",
     )
@@ -185,7 +195,6 @@ async def check_version(
 
 
 async def check_cve_27771(target: Target) -> list[Finding]:
-    affected = _is_vulnerable(target.version)
     evidence = {
         "product": target.forge,
         "product_confirmed": target.product_confirmed,
@@ -219,7 +228,7 @@ async def check_cve_27771(target: Target) -> list[Finding]:
             ),
             EvidenceState.INDETERMINATE,
         )
-    elif affected is False:
+    elif (affected := _is_vulnerable(target.version)) is False:
         status, severity, rationale, remediation, evidence_state = (
             Status.PASS,
             Severity.info,

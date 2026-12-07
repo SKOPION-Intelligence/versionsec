@@ -12,6 +12,9 @@ permissions:
 jobs:
   fuzz:
     name: Batch fuzzing
+    concurrency:
+      group: cflite-batch-${{ matrix.sanitizer }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

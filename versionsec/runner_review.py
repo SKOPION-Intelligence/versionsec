@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -45,6 +46,12 @@ class RunnerSnapshot(BaseModel):
     @field_validator("snapshot_at")
     @classmethod
     def timestamp(cls, value):
+        if not re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:[Zz]|[+-]\d{2}:\d{2})",
+            value,
+            flags=re.ASCII,
+        ):
+            raise ValueError("Snapshot timestamp must match RFC 3339 format")
         parsed = datetime.fromisoformat(value)
         if parsed.tzinfo is None:
             raise ValueError("Snapshot timestamp must include timezone")
@@ -65,15 +72,59 @@ class RunnerSnapshot(BaseModel):
         return self
 
 
-def _broad_volumes(volumes: list[str]) -> list[str]:
-    return sorted(
-        v
-        for v in volumes
-        if v in _BROAD_VOLUME_PATTERNS
-        or v == ".."
-        or ".." in v.replace("\\", "/").split("/")
-        or v.rstrip("/") == ""
+_SENSITIVE_HOST_ROOTS = frozenset({"etc", "proc", "sys", "dev", "root", "boot", "run"})
+_SENSITIVE_SOCKETS = (
+    "docker.sock",
+    "containerd.sock",
+    "podman.sock",
+    "docker_engine",
+)
+
+
+def _split_volume_source(entry: str) -> str:
+    s = entry.strip().replace("\\", "/")
+    if len(s) >= 2 and s[0].isalpha() and s[1] == ":":
+        rest = s[2:]
+        return s[:2] + rest.split(":", 1)[0]
+    return s.split(":", 1)[0]
+
+
+def _is_broad_volume(entry: str) -> bool:
+    raw = entry.strip()
+    if not raw or raw in _BROAD_VOLUME_PATTERNS:
+        return True
+    src = _split_volume_source(raw)
+    if not src or src in {".", "/", "\\"}:
+        return True
+    low = src.lower()
+    if low.startswith("//") or re.fullmatch(r"[A-Za-z]:/*", src):
+        return True
+    if any(sock in low for sock in _SENSITIVE_SOCKETS):
+        return True
+    norm = src.lstrip("/")
+    if not norm:
+        return True
+    parts = [p for p in norm.split("/") if p]
+    if not parts or parts == ["."]:
+        return True
+    if ".." in parts or "**" in parts:
+        return True
+    clean_parts = [p for p in parts if p != "."]
+    if not clean_parts:
+        return True
+    if len(clean_parts) == 1 and any(ch in clean_parts[0] for ch in "*?["):
+        return True
+    if clean_parts[0].lower() in _SENSITIVE_HOST_ROOTS:
+        return True
+    return (
+        len(clean_parts) >= 2
+        and clean_parts[0].lower() == "var"
+        and clean_parts[1].lower() == "run"
     )
+
+
+def _broad_volumes(volumes: list[str]) -> list[str]:
+    return sorted(v for v in volumes if _is_broad_volume(v))
 
 
 def _severity_for(strict_when_untrusted: bool, workload_trust: str) -> Status:
@@ -86,6 +137,8 @@ def review(snapshot: RunnerSnapshot, *, now=None):
     provider = get_provider(snapshot.product)
     identity = identify(snapshot.product, snapshot.server_version, None)
     moment = now or datetime.now(UTC)
+    if moment.tzinfo is None:
+        raise ValueError("Evaluation timestamp must be timezone-aware")
     age = (moment - datetime.fromisoformat(snapshot.snapshot_at)).total_seconds()
     fresh = 0 <= age <= 30 * 86400
     server_supported = (
@@ -94,7 +147,10 @@ def review(snapshot: RunnerSnapshot, *, now=None):
         and not identity.version_conflict
     )
     runner_parsed = release_version(snapshot.runner_version)
-    runner_qualified = snapshot.runner_version in provider.runner.qualified_versions
+    runner_qualified = (
+        snapshot.runner_version.strip().lstrip("v")
+        in provider.runner.qualified_versions
+    )
     contained = fresh and server_supported
     reason_suffix = ""
     if not fresh:
@@ -304,7 +360,11 @@ def review(snapshot: RunnerSnapshot, *, now=None):
         if snapshot.docker_socket == "host-daemon-exposed-to-job"
         else "Declared docker socket exposure state."
     )
-    if snapshot.docker_socket == "unknown":
+    if host_mode and contained:
+        docker_state = EvidenceState.INFORMATIONAL
+        docker_app = "not_applicable"
+        docker_text = docker_msg
+    elif snapshot.docker_socket == "unknown":
         docker_state = EvidenceState.INDETERMINATE
         docker_app = "undetermined"
         docker_text = docker_msg + (
@@ -314,10 +374,6 @@ def review(snapshot: RunnerSnapshot, *, now=None):
         docker_state = EvidenceState.ASSESSED
         docker_app = "applicable"
         docker_text = docker_msg + reason_suffix
-    elif host_mode and contained:
-        docker_state = EvidenceState.INFORMATIONAL
-        docker_app = "not_applicable"
-        docker_text = docker_msg
     else:
         docker_state = EvidenceState.INDETERMINATE
         docker_app = "undetermined"
@@ -434,7 +490,11 @@ def review(snapshot: RunnerSnapshot, *, now=None):
             "guarantee; VersionSec does not evaluate a custom plugin implementation "
             "it cannot see." + reason_suffix
         )
-    elif plugin_supported and snapshot.plugin_usage != "unused":
+    elif (
+        snapshot.runner_product == "forgejo-runner"
+        and snapshot.plugin_usage != "unused"
+        and (runner_parsed is None or plugin_supported)
+    ):
         plugin_state = EvidenceState.INDETERMINATE
         plugin_app = "undetermined"
         plugin_reason = (

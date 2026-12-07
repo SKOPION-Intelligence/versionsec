@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -18,12 +19,18 @@ class Snapshot(BaseModel):
     instance_alias: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")
     snapshot_at: str = Field(max_length=64)
     provenance: str = Field(min_length=1, max_length=256)
-    settings: dict[str, bool | str]
+    settings: dict[str, bool | str] = Field(max_length=32)
     declared_defaults: list[str] = Field(default_factory=list, max_length=32)
 
     @field_validator("snapshot_at")
     @classmethod
     def timestamp(cls, value):
+        if not re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:[Zz]|[+-]\d{2}:\d{2})",
+            value,
+            flags=re.ASCII,
+        ):
+            raise ValueError("Snapshot timestamp must match RFC 3339 format")
         parsed = datetime.fromisoformat(value)
         if parsed.tzinfo is None:
             raise ValueError("Snapshot timestamp must include timezone")
@@ -48,6 +55,8 @@ def review(snapshot: Snapshot, *, policy="unspecified", now=None, product=None):
     provider = get_provider(snapshot.product)
     identity = identify(snapshot.product, snapshot.version, None)
     moment = now or datetime.now(UTC)
+    if moment.tzinfo is None:
+        raise ValueError("Evaluation timestamp must be timezone-aware")
     age = (moment - datetime.fromisoformat(snapshot.snapshot_at)).total_seconds()
     fresh = 0 <= age <= 30 * 86400
     supported = (
@@ -84,6 +93,7 @@ def review(snapshot: Snapshot, *, policy="unspecified", now=None, product=None):
         reason = "In the supplied snapshot only; loaded runtime configuration is not verified."
         conflict = (
             id_ == "FG-CONFIG-REGISTRATION"
+            and values.get("service.DISABLE_REGISTRATION") is not True
             and values.get("service.REGISTER_EMAIL_CONFIRM") is True
             and values.get("service.REGISTER_MANUAL_CONFIRM") is True
         )

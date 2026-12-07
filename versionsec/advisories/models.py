@@ -6,7 +6,7 @@ from ..providers.base import release_version
 
 
 class Interval(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", frozen=True)
     lower: str
     upper: str
 
@@ -40,6 +40,17 @@ class Advisory(BaseModel):
     selected_record_id: str = ""
     selected_record_location: str = ""
     conditions: dict[str, bool] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_source_digests(self):
+        import re as _re
+
+        if len(self.source_sha256) != len(self.sources):
+            raise ValueError("source_sha256 count must match sources")
+        for digest in self.source_sha256:
+            if not _re.fullmatch(r"[0-9a-f]{64}", digest):
+                raise ValueError("Invalid source SHA-256 digest format")
+        return self
 
     @model_validator(mode="after")
     def disjoint_ranges(self):

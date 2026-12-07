@@ -55,11 +55,14 @@ _SUBMODULES = (
 
 # Register each canonical submodule under the legacy name as well, so that the
 # statement form ``import forgeguard.cli`` resolves without a second implementation.
+_module = None
 for _name in _SUBMODULES:
     try:
         _module = importlib.import_module(f"versionsec.{_name}")
-    except ModuleNotFoundError:  # pragma: no cover - defensive
-        continue
+    except ModuleNotFoundError as _exc:  # pragma: no cover - defensive
+        if _exc.name == f"versionsec.{_name}":
+            continue
+        raise
     sys.modules[f"{__name__}.{_name}"] = _module
     if "." not in _name:
         globals()[_name] = _module

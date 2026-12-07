@@ -5,12 +5,21 @@ from .scoring import finding_penalty, grade_for
 
 def assess_score(findings: list[EvidenceFinding]) -> Score:
     incomplete = sorted(
-        f.id
-        for f in findings
-        if f.evidence_state == EvidenceState.INDETERMINATE
-        or f.applicability == "undetermined"
+        {
+            f.id
+            for f in findings
+            if f.evidence_state == EvidenceState.INDETERMINATE
+            or f.applicability == "undetermined"
+        }
     )
-    if not findings:
+    if (
+        not findings
+        or not any(
+            f.evidence_state == EvidenceState.ASSESSED
+            and f.applicability == "applicable"
+            for f in findings
+        )
+    ) and not incomplete:
         incomplete = ["FG-COVERAGE"]
     if incomplete:
         return Score(

@@ -3,6 +3,8 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
+import ssl
 import stat
 import sys
 from importlib.metadata import entry_points
@@ -23,16 +25,23 @@ from .runner_review import review as runner_review_fn
 from .urls import normalize_target_url
 from .version import __version__
 
+_TOKEN_RE = re.compile(r"^[\x21-\x7e]{1,512}$")
+_SCAN_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+_CONTROL_OR_BIDI_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
+
 app = typer.Typer(
     add_completion=False,
+    pretty_exceptions_show_locals=False,
     help="VersionSec by SKOPION Intelligence. Bounded posture for one authorized forge.",
 )
 config_app = typer.Typer(
-    help="Offline review of explicitly supplied anonymized snapshots."
+    pretty_exceptions_show_locals=False,
+    help="Offline review of explicitly supplied anonymized snapshots.",
 )
 app.add_typer(config_app, name="config")
 runner_app = typer.Typer(
-    help="Offline review of an explicitly supplied runner posture snapshot."
+    pretty_exceptions_show_locals=False,
+    help="Offline review of an explicitly supplied runner posture snapshot.",
 )
 app.add_typer(runner_app, name="runner")
 
@@ -105,11 +114,16 @@ async def _run(
     deny_private=False,
 ):
     budget = {"minimal": 1, "standard": 5, "extended": 6}[profile]
+    verify_opt: bool | str | ssl.SSLContext = (
+        ca_bundle
+        if isinstance(ca_bundle, ssl.SSLContext)
+        else (str(ca_bundle) if ca_bundle else True)
+    )
     client = ForgeClient(
         url,
         token=token,
         request_budget=budget,
-        verify=str(ca_bundle) if ca_bundle else True,
+        verify=verify_opt,
         deny_private=deny_private,
     )
     try:
@@ -127,9 +141,16 @@ async def _run(
 
 def _read_safe_file(path: Path, max_bytes: int, label: str) -> bytes:
     """Read a non-symlink regular file up to max_bytes without following symlinks."""
-    if any(p.is_symlink() for p in (path, *path.parents)):
+    abs_path = path.absolute()
+    if any(p.is_symlink() for p in (path, abs_path, *abs_path.parents)):
         raise ValueError(f"{label} must not traverse or be a symlink")
-    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    flags = (
+        os.O_RDONLY
+        | getattr(os, "O_BINARY", 0)
+        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_NONBLOCK", 0)
+        | getattr(os, "O_CLOEXEC", 0)
+    )
     fd = os.open(path, flags)
     try:
         st = os.fstat(fd)
@@ -238,19 +259,42 @@ def scan(
     if token is not None:
         if not token.strip():
             _refuse("Token must not be empty or whitespace-only")
-        if any(ord(character) < 0x20 or ord(character) == 0x7F for character in token):
-            _refuse("Token contains invalid control characters")
+        if not _TOKEN_RE.fullmatch(token):
+            _refuse(
+                "Token contains invalid control characters, whitespace, or non-ASCII bytes"
+            )
+    ca_ctx: ssl.SSLContext | None = None
     try:
         url = normalize_target_url(url)
         paths = prepare_outputs(fmt, out)
-        if ca_bundle:
-            _read_safe_file(ca_bundle, 1048576, "CA bundle")
-        if known_version and len(known_version) > 128:
-            raise ValueError("Inventory version is too long")
-    except ValueError as exc:
+        if not _SCAN_ID_RE.fullmatch(scan_id):
+            raise ValueError("Scan ID must match ^[A-Za-z0-9._-]{1,64}$")
+        if known_version is not None and (
+            len(known_version) > 128 or _CONTROL_OR_BIDI_RE.search(known_version)
+        ):
+            raise ValueError(
+                "Inventory version exceeds length limit or contains control characters"
+            )
+    except (ValueError, OSError) as exc:
         _refuse(str(exc))
-    except OSError:
-        _refuse("CA bundle could not be safely read")
+    if ca_bundle:
+        try:
+            ca_bytes = _read_safe_file(ca_bundle, 1048576, "CA bundle")
+            ca_text = ca_bytes.decode("utf-8")
+            ca_ctx = ssl.create_default_context(cadata=ca_text)
+        except (OSError, ValueError, UnicodeDecodeError, ssl.SSLError):
+            _refuse("CA bundle could not be safely read or parsed")
+    source = ctx.get_parameter_source("token")
+    if token and source is not None and source.name == "COMMANDLINE":
+        typer.echo(
+            "SECURITY WARNING: prefer VERSIONSEC_TOKEN; --token may enter shell history",
+            err=True,
+        )
+    if token and not url.startswith("https://"):
+        typer.echo(
+            "SECURITY WARNING: token ignored for non-HTTPS target",
+            err=True,
+        )
     plan = PROVIDERS[product or "gitea"].request_plan(profile)
     if dry_run:
         typer.echo(
@@ -273,17 +317,6 @@ def scan(
             )
         )
         return
-    source = ctx.get_parameter_source("token")
-    if token and source is not None and source.name == "COMMANDLINE":
-        typer.echo(
-            "SECURITY WARNING: prefer VERSIONSEC_TOKEN; --token may enter shell history",
-            err=True,
-        )
-    if token and not url.startswith("https://"):
-        typer.echo(
-            "SECURITY WARNING: token ignored for non-HTTPS target",
-            err=True,
-        )
     try:
         # Preserve the existing five positional arguments for integrations.
         extra = {}
@@ -291,8 +324,8 @@ def scan(
             extra["profile"] = profile
         if policy != "unspecified":
             extra["policy"] = policy
-        if ca_bundle:
-            extra["ca_bundle"] = ca_bundle
+        if ca_ctx is not None:
+            extra["ca_bundle"] = ca_ctx
         if deny_private:
             extra["deny_private"] = True
         result = asyncio.run(_run(url, token, known_version, product, scan_id, **extra))

@@ -21,9 +21,12 @@ def _markdown_text(value: object) -> str:
             out.append(r"\t")
         elif unicodedata.category(character) in {"Cc", "Cf", "Zl", "Zp"}:
             codepoint = ord(character)
-            escape = (
-                f"\\x{codepoint:02x}" if codepoint <= 0xFF else f"\\u{codepoint:04x}"
-            )
+            if codepoint <= 0xFF:
+                escape = f"\\x{codepoint:02x}"
+            elif codepoint <= 0xFFFF:
+                escape = f"\\u{codepoint:04x}"
+            else:
+                escape = f"\\U{codepoint:08x}"
             out.append(escape)
         elif character == "&":
             out.append("&amp;")

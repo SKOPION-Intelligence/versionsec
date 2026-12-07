@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections import defaultdict
+
 from .models import EvidenceState, Finding, Score, Severity, Status
 
 # Deterministic scoring for VersionSec by SKOPION Intelligence.
@@ -54,15 +56,22 @@ def grade_for(value: int) -> str:
     return "F"
 
 
+def _group_by_id(findings: list[Finding]) -> dict[str, list[Finding]]:
+    grouped: dict[str, list[Finding]] = defaultdict(list)
+    for item in findings:
+        grouped[item.id].append(item)
+    return grouped
+
+
 def _subscores(findings: list[Finding]) -> dict[str, int | None]:
     out: dict[str, int | None] = {}
-    by_id = {finding.id: finding for finding in findings}
+    by_id = _group_by_id(findings)
     for name, ids in _SUBSCORE_BUCKETS.items():
-        selected = [by_id[check_id] for check_id in ids if check_id in by_id]
+        selected = [item for check_id in ids for item in by_id.get(check_id, ())]
         required = [check_id for check_id in ids if check_id in CORE_CHECK_IDS]
         if any(
             check_id not in by_id
-            or by_id[check_id].evidence_state != EvidenceState.ASSESSED
+            or any(f.evidence_state != EvidenceState.ASSESSED for f in by_id[check_id])
             for check_id in required
         ):
             out[name] = None
@@ -72,12 +81,12 @@ def _subscores(findings: list[Finding]) -> dict[str, int | None]:
 
 
 def score_findings(findings: list[Finding]) -> Score:
-    by_id = {finding.id: finding for finding in findings}
+    by_id = _group_by_id(findings)
     incomplete = [
         check_id
         for check_id in CORE_CHECK_IDS
         if check_id not in by_id
-        or by_id[check_id].evidence_state != EvidenceState.ASSESSED
+        or any(f.evidence_state != EvidenceState.ASSESSED for f in by_id[check_id])
     ]
     if incomplete:
         return Score(

@@ -25,7 +25,7 @@ jobs:
       - name: Install hash-pinned development dependencies
         run: python -m pip install --require-hashes -r requirements/dev.txt
       - name: Install the project itself without resolving dependencies
-        run: python -m pip install --no-deps -e .
+        run: python -m pip install --no-deps --no-build-isolation --no-index -e .
       - name: Lint
         run: ruff check .
       - name: Format
@@ -33,7 +33,7 @@ jobs:
       - name: Compile
         run: python -m compileall versionsec
       - name: Test
-        run: python -m pytest -q --cov=versionsec --cov-fail-under=91.28
+        run: python -m pytest -q --cov=versionsec --cov-branch --cov-fail-under=91.28
       - name: Check installed dependencies
         run: python -m pip check
 
@@ -51,7 +51,10 @@ jobs:
       - name: Install hash-pinned build tools
         run: python -m pip install --require-hashes -r requirements/build.txt
       - name: Build distributions
-        run: python -m build
+        run: |
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          export SOURCE_DATE_EPOCH
+          python -m build --no-isolation
       - name: Check distributions
         run: twine check dist/*
       - name: Install exact wheel in clean environment
@@ -83,7 +86,7 @@ jobs:
           retention-days: 5
 
   candidate-provenance:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/release/versionsec-0.7.3-hardening-stewardship'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -119,7 +122,7 @@ jobs:
           retention-days: 5
 
   qualification-evidence:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/release/versionsec-0.7.3-hardening-stewardship'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

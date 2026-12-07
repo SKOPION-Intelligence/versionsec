@@ -7,6 +7,12 @@ def report_data(result):
 
 def render_json(result):
     return (
-        json.dumps(report_data(result), ensure_ascii=True, sort_keys=True, indent=2)
+        json.dumps(
+            report_data(result),
+            ensure_ascii=True,
+            sort_keys=True,
+            indent=2,
+            allow_nan=False,
+        )
         + "\n"
     )

@@ -9,6 +9,7 @@ PROVIDERS: dict[str, ForgeProvider] = {
 
 
 def get_provider(product: str) -> ForgeProvider:
-    if product not in PROVIDERS:
+    key = product.strip().lower() if isinstance(product, str) else ""
+    if key not in PROVIDERS:
         raise ValueError("Unsupported product; expected gitea or forgejo")
-    return PROVIDERS[product]
+    return PROVIDERS[key]

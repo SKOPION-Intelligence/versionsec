@@ -6,13 +6,38 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    groups:
+      actions:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
     commit-message:
       prefix: "ci"
   - package-ecosystem: "pip"
-    directory: "/"
+    directories:
+      - "/"
+      - "/requirements"
+      - "/packaging/forgeguard-bridge"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      python-deps:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    commit-message:
+      prefix: "deps"
+  - package-ecosystem: "docker"
+    directory: "/.clusterfuzzlite"
     schedule:
       interval: "weekly"
     cooldown:
       default-days: 7
     commit-message:
-      prefix: "deps"
+      prefix: "ci"

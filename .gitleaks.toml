@@ -1,0 +1,10 @@
+title = "VersionSec Gitleaks Policy"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic test hashes inside historical v0.6.0 qualification/evidence/secret_license.json"
+paths = ['''qualification/evidence/secret_license\.json$''']
+regexTarget = "line"
+regexes = ['''"hashed_secret"''']
