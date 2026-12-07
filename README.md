@@ -12,7 +12,8 @@
 [![License: Apache-2.0](https://img.shields.io/pypi/l/versionsec.svg)](https://github.com/SKOPION-Intelligence/versionsec/blob/main/LICENSE)
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/SKOPION-Intelligence/versionsec/badge)](https://scorecard.dev/viewer/?uri=github.com/SKOPION-Intelligence/versionsec)
-[Security and trust evidence](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/SECURITY-TRUST.md) documents the project's policies and automated checks. No certification or badge level is claimed.
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14605/badge)](https://www.bestpractices.dev/en/projects/14605)
+[Security and trust evidence](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/SECURITY-TRUST.md) documents the project's policies, automated checks, and OpenSSF Best Practices Passing self-certification (#14605); no third-party audit is claimed.
 
 Read-only posture assessment for one explicitly authorized self-hosted Gitea or Forgejo instance, or an explicitly supplied anonymized configuration snapshot.
 
