@@ -25,8 +25,6 @@ from versionsec.checks import (
     check_cve_27771,
 )
 from versionsec.cli import _read_safe_file, app
-from versionsec.config_review import Snapshot
-from versionsec.config_review import review as config_review
 from versionsec.client import (
     ForgeClient,
     _assert_public_target_async,
@@ -35,6 +33,8 @@ from versionsec.client import (
     _PinnedPublicBackend,
     _validate_verify,
 )
+from versionsec.config_review import Snapshot
+from versionsec.config_review import review as config_review
 from versionsec.engine import finding, identify
 from versionsec.exporters.markdown import render_markdown
 from versionsec.exporters.sarif import to_sarif

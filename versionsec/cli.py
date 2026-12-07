@@ -269,11 +269,12 @@ def scan(
         paths = prepare_outputs(fmt, out)
         if not _SCAN_ID_RE.fullmatch(scan_id):
             raise ValueError("Scan ID must match ^[A-Za-z0-9._-]{1,64}$")
-        if known_version is not None:
-            if len(known_version) > 128 or _CONTROL_OR_BIDI_RE.search(known_version):
-                raise ValueError(
-                    "Inventory version exceeds length limit or contains control characters"
-                )
+        if known_version is not None and (
+            len(known_version) > 128 or _CONTROL_OR_BIDI_RE.search(known_version)
+        ):
+            raise ValueError(
+                "Inventory version exceeds length limit or contains control characters"
+            )
     except (ValueError, OSError) as exc:
         _refuse(str(exc))
     if ca_bundle:

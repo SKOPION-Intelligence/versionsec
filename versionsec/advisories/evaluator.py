@@ -18,7 +18,7 @@ def catalog(product: str) -> tuple[list[Advisory], dict]:
     )
     payload = json.loads(data)
     if not isinstance(payload, dict) or not isinstance(payload.get("records"), list):
-        raise ValueError("Invalid advisory catalog format")
+        raise TypeError("Invalid advisory catalog format")
     records = [Advisory.model_validate(x) for x in payload["records"]]
     if any(r.product != product for r in records) or len(
         {r.id for r in records}

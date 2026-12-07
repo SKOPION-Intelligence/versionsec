@@ -116,13 +116,11 @@ def _is_broad_volume(entry: str) -> bool:
         return True
     if clean_parts[0].lower() in _SENSITIVE_HOST_ROOTS:
         return True
-    if (
+    return (
         len(clean_parts) >= 2
         and clean_parts[0].lower() == "var"
         and clean_parts[1].lower() == "run"
-    ):
-        return True
-    return False
+    )
 
 
 def _broad_volumes(volumes: list[str]) -> list[str]:
