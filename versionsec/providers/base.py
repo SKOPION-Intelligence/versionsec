@@ -18,11 +18,20 @@ STANDARD_PATHS = (
 
 def release_version(raw: str | None) -> tuple[int, int, int] | None:
     """Only final upstream semver; metadata is retained separately, not ordered."""
+    val = (raw or "").strip()
+    if len(val) > 128:
+        return None
     match = re.fullmatch(
-        r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?",
-        raw or "",
+        r"(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?",
+        val,
+        flags=re.ASCII,
     )
-    return tuple(map(int, match.groups())) if match else None
+    if not match:
+        return None
+    try:
+        return tuple(map(int, match.groups()))
+    except ValueError:
+        return None
 
 
 @dataclass(frozen=True)
@@ -65,6 +74,8 @@ class ProviderBase:
             "standard": STANDARD_PATHS,
             "extended": (*STANDARD_PATHS, "/"),
         }
+        if profile not in plans:
+            raise ValueError(f"Unsupported request profile: {profile}")
         paths = plans[profile]
         if not set(paths) <= SAFE_GET_PATHS:
             raise ValueError("Provider request plan exceeds central allowlist")

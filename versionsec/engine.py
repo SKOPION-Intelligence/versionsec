@@ -16,9 +16,11 @@ def identify(
 ) -> Identity:
     def marker(raw):
         if raw and raw.endswith("+gitea-1.22.0"):
-            parsed = release_version(raw)
-            if parsed and parsed[0] in (15, 16):
-                return "forgejo-compatibility"
+            prefix = raw[: -len("+gitea-1.22.0")]
+            if "gitea" not in prefix.lower():
+                parsed = release_version(raw)
+                if parsed and parsed[0] in (15, 16):
+                    return "forgejo-compatibility"
         markers = [p for p in ("gitea", "forgejo") if p in (raw or "").lower()]
         return markers[0] if len(markers) == 1 else "conflicting" if markers else None
 
@@ -26,7 +28,11 @@ def identify(
     markers = {
         m.replace("-compatibility", "") for m in (declared_marker, observed_marker) if m
     }
-    conflict = bool(product and any(m != product for m in markers))
+    conflict = (
+        ("conflicting" in markers)
+        or (len(markers) > 1)
+        or bool(product and any(m != product for m in markers))
+    )
     provider = get_provider(product) if product else None
     parsed = provider.normalize_version(observed or declared) if provider else None
     normalized = ".".join(map(str, parsed)) if parsed else None
@@ -77,13 +83,19 @@ def finding(
     group=None,
     applicability="applicable",
     references=(),
+    severity: Severity | None = None,
 ) -> EvidenceFinding:
+    resolved_sev = (
+        severity
+        if severity is not None
+        else (
+            Severity.medium if status in (Status.WARN, Status.FAIL) else Severity.info
+        )
+    )
     return EvidenceFinding(
         id=id_,
         title=title,
-        severity=Severity.medium
-        if status in (Status.WARN, Status.FAIL)
-        else Severity.info,
+        severity=resolved_sev,
         status=status,
         scope=scope,
         source=source,

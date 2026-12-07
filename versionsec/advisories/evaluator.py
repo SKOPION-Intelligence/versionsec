@@ -17,6 +17,8 @@ def catalog(product: str) -> tuple[list[Advisory], dict]:
         .read_bytes()
     )
     payload = json.loads(data)
+    if not isinstance(payload, dict) or not isinstance(payload.get("records"), list):
+        raise ValueError("Invalid advisory catalog format")
     records = [Advisory.model_validate(x) for x in payload["records"]]
     if any(r.product != product for r in records) or len(
         {r.id for r in records}
@@ -35,7 +37,7 @@ def evaluate(record: Advisory, identity: Identity) -> EvidenceFinding:
     outcome = "undetermined"
     reason = "Product/version conflict, unsupported syntax, or version outside catalog evidence."
     if (
-        identity.declared_product == record.product
+        (identity.declared_product or "").strip().lower() == record.product
         and not identity.product_conflict
         and not identity.version_conflict
         and version is not None
