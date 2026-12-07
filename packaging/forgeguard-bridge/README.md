@@ -4,7 +4,7 @@ This distribution is a **compatibility bridge**. It contains no code of its own:
 installs [`versionsec`](https://pypi.org/project/versionsec/) at the matching version.
 
 ```bash
-python -m pip install forgeguard==0.7.3   # installs versionsec==0.7.3
+python -m pip install forgeguard==0.7.4   # installs versionsec==0.7.4
 forgeguard --help                          # still works
 ```
 

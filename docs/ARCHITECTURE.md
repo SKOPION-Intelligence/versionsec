@@ -1,6 +1,6 @@
 # Architecture
 
-VersionSec (`versionsec==0.7.3`, Apache-2.0, maintained by SKOPION Intelligence) is a standalone, zero-telemetry Python >=3.11 CLI assessing either one explicitly authorized self-hosted Gitea or Forgejo origin (`scan`) or one operator-supplied offline snapshot (`config review`, `runner review`). The compatibility package `forgeguard` (`forgeguard/__init__.py` and `forgeguard` console entrypoint) resolves directly to `versionsec.cli:main` with identical rule IDs and schemas.
+VersionSec (`versionsec==0.7.4`, Apache-2.0, maintained by SKOPION Intelligence) is a standalone, zero-telemetry Python >=3.11 CLI assessing either one explicitly authorized self-hosted Gitea or Forgejo origin (`scan`) or one operator-supplied offline snapshot (`config review`, `runner review`). The compatibility package `forgeguard` (`forgeguard/__init__.py` and `forgeguard` console entrypoint) resolves directly to `versionsec.cli:main` with identical rule IDs and schemas.
 
 ## Component and Data Flow
 

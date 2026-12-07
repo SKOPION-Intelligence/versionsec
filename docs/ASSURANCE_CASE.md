@@ -1,6 +1,6 @@
 # Security Assurance Case
 
-This assurance case maps VersionSec (`v0.7.3`, Apache-2.0, `SKOPION-Intelligence/versionsec`) security claims to enforcing mechanisms and verifiable repository evidence. It complements [SECURITY_MODEL.md](SECURITY_MODEL.md), [REVIEW.md](REVIEW.md), and [SECURITY-TRUST.md](SECURITY-TRUST.md).
+This assurance case maps VersionSec (`v0.7.4`, Apache-2.0, `SKOPION-Intelligence/versionsec`) security claims to enforcing mechanisms and verifiable repository evidence. It complements [SECURITY_MODEL.md](SECURITY_MODEL.md), [REVIEW.md](REVIEW.md), and [SECURITY-TRUST.md](SECURITY-TRUST.md).
 
 ## Scope, Threat Model, and Explicit Non-Claims
 

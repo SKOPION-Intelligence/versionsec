@@ -41,6 +41,7 @@ Published by the official OpenSSF Scorecard API after workflow run 47732188133 s
 | 8.0 | 2026-12-06T21:08:18Z | `e454e5ba` | prior v0.7.3 release candidate measurement |
 | 8.0 | 2026-12-07T00:44:57Z | `e365ecc3` | baseline on `v0.7.3` prior to OpenSSF Passing completion |
 | 8.1 | 2026-12-07T01:56:06Z | `c159cb7f` | OpenSSF Best Practices Passing (#14605) reflected (`CII-Best-Practices: 5`) |
+| 8.2 | 2026-12-07T10:00:53Z | `ae5d4acf` | post-PR #83 hardening baseline (`Pinned-Dependencies: 9`) |
 
 The 7.3 → 7.9 movement came from two specific changes, not from tuning: `Fuzzing`
 went 0 → 10 when a real ClusterFuzzLite integration landed, and
