@@ -40,7 +40,7 @@ output.prepare_outputs() + write_atomic() (mkstemp + fsync + os.link)
 2. **Network destination and TLS boundary (`client.py:ForgeClient`, `_assert_public_target`)**
    - `--deny-private` checks literal IPs (including IPv4-mapped IPv6) and resolves hostnames via `socket.getaddrinfo(..., SOCK_STREAM)` both in `__init__` and prior to every `get()` call (DNS-rebinding mitigation), rejecting private, loopback, link-local, multicast, reserved, unspecified, site-local, non-global, or `%`-scoped addresses.
    - `httpx.AsyncClient(..., trust_env=False)` blocks ambient proxy (`HTTP_PROXY`/`HTTPS_PROXY`) and ambient CA (`SSL_CERT_FILE`) environment injection.
-   - Certificate verification cannot be disabled (`verify=False` raises `ValueError`); `--ca-bundle` requires a non-symlink regular file `<= 1 MiB` loaded via `ssl.create_default_context(cafile=...)`.
+   - Certificate verification cannot be disabled (`verify=False` raises `ValueError`); `--ca-bundle` requires a non-symlink regular file `<= 1 MiB` loaded via `ssl.create_default_context(cadata=...)`.
 3. **Finite allowlist and profile scope (`safety.py:SAFE_GET_PATHS`, `providers/base.py`)**
    - `ForgeClient.get()` refuses every path outside `SAFE_GET_PATHS`: `{"/api/v1/version", "/v2/", "/", "/api/v1/repos/search?limit=1", "/explore/repos", "/api/v1/users/search?limit=1"}`.
    - Method is strictly `GET`; `follow_redirects=False` disables redirects; retries are disabled.

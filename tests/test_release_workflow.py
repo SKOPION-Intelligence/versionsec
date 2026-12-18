@@ -30,7 +30,7 @@ REF = "refs/heads/release/versionsec-0.7.4-audit-hardening"
 
 
 def workflow():
-    return yaml.safe_load(WORKFLOW.read_text())
+    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
 
 
 def triggers(wf):
@@ -63,7 +63,7 @@ def test_release_trigger_verification_only():
 
 
 def test_promotion_never_rebuilds_and_downloads():
-    text = WORKFLOW.read_text()
+    text = WORKFLOW.read_text(encoding="utf-8")
     assert "python -m build" not in text
     assert "gh run download" in text
 
@@ -86,7 +86,7 @@ def test_id_token_scoped_to_publish_only():
 
 
 def test_publisher_only_in_publish_and_handoff_used():
-    text = WORKFLOW.read_text()
+    text = WORKFLOW.read_text(encoding="utf-8")
     assert "promote_handoff" in text
     jobs = workflow()["jobs"]
     for name, job in jobs.items():
@@ -305,6 +305,13 @@ def test_handoff_rejects_wrong_sets(tmp_path, names):  # C-R01-05
 def test_handoff_rejects_symlink(tmp_path):
     d = tmp_path / "dist"
     _mk(d, ["forgeguard-0.5.0.tar.gz"])
-    (d / "forgeguard-0.5.0-py3-none-any.whl").symlink_to(d / "forgeguard-0.5.0.tar.gz")
+    try:
+        (d / "forgeguard-0.5.0-py3-none-any.whl").symlink_to(
+            d / "forgeguard-0.5.0.tar.gz"
+        )
+    except OSError as exc:
+        if getattr(exc, "winerror", None) == 1314:
+            pytest.skip("Windows symlink privilege unavailable")
+        raise
     with pytest.raises(HandoffError):
         promote_handoff(d, lambda payload: payload)

@@ -43,6 +43,20 @@ def test_every_locked_requirement_carries_a_hash(layer):
 
 
 @pytest.mark.parametrize("layer", LAYERS)
+def test_no_orphaned_hash_continuation_lines(layer):
+    lines = (REQ / f"{layer}.txt").read_text(encoding="utf-8").splitlines()
+    orphaned = [
+        idx + 1
+        for idx in range(1, len(lines))
+        if lines[idx].lstrip().startswith(_HASH)
+        and not lines[idx - 1].rstrip().endswith("\\")
+    ]
+    assert not orphaned, (
+        f"{layer}.txt orphaned --hash lines without trailing \\: {orphaned}"
+    )
+
+
+@pytest.mark.parametrize("layer", LAYERS)
 def test_lock_satisfies_every_declared_input_pin(layer):
     declared = _pins(REQ / f"{layer}.in")
     locked = _pins(REQ / f"{layer}.txt")

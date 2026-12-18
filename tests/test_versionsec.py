@@ -950,8 +950,8 @@ def test_command_line_token_is_absent_from_terminal_and_reports(
     assert observed == {"token": sentinel, "product": "gitea"}
     assert "SECURITY WARNING" in _ANSI.sub("", result.output)
     assert sentinel not in result.output
-    assert sentinel not in output_path.read_text()
-    assert sentinel not in output_path.with_suffix(".json").read_text()
+    assert sentinel not in output_path.read_text(encoding="utf-8")
+    assert sentinel not in output_path.with_suffix(".json").read_text(encoding="utf-8")
 
 
 def test_dual_output_paths_are_distinct_or_refused_before_scan(
@@ -1099,7 +1099,7 @@ def test_package_contains_no_state_changing_http_method_calls() -> None:
     package_root = Path(__file__).parents[1] / "versionsec"
     forbidden: list[tuple[str, int, str]] = []
     for path in package_root.glob("*.py"):
-        tree = ast.parse(path.read_text(), filename=str(path))
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):
             if (
                 isinstance(node, ast.Call)
@@ -1121,7 +1121,7 @@ def test_registration_is_not_claimed_as_implemented() -> None:
     for path in implemented_copy:
         lines = [
             line.lower()
-            for line in path.read_text().splitlines()
+            for line in path.read_text(encoding="utf-8").splitlines()
             if "registration posture" in line.lower()
         ]
         assert all("not checked" in line or "not implemented" in line for line in lines)
@@ -1138,8 +1138,8 @@ def test_forgejo_is_not_claimed_in_implemented_product_copy() -> None:
         root / "pyproject.toml",
     ]
     for path in implemented_copy:
-        assert "gitea/forgejo" not in path.read_text().lower()
-        assert "gitea and forgejo" not in path.read_text().lower()
+        assert "gitea/forgejo" not in path.read_text(encoding="utf-8").lower()
+        assert "gitea and forgejo" not in path.read_text(encoding="utf-8").lower()
 
 
 def test_authoritative_cwe_has_no_stale_value_in_public_text() -> None:
@@ -1152,14 +1152,14 @@ def test_authoritative_cwe_has_no_stale_value_in_public_text() -> None:
         *sorted((root / "versionsec").glob("*.py")),
     ]
     for path in text_paths:
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         assert "CWE-285" not in text
 
 
 def test_ci_contains_required_semantic_integrity_gates() -> None:
     workflow = (
         Path(__file__).parents[1] / ".github" / "workflows" / "ci.yml"
-    ).read_text()
+    ).read_text(encoding="utf-8")
     for command in [
         "ruff check .",
         "ruff format --check .",
@@ -1174,7 +1174,9 @@ def test_ci_contains_required_semantic_integrity_gates() -> None:
 
 def test_release_publish_is_fail_closed_on_full_quality_gate() -> None:
     # Qualification (test/build/attest) lives in ci.yml on the trusted push.
-    ci = (Path(__file__).parents[1] / ".github" / "workflows" / "ci.yml").read_text()
+    ci = (Path(__file__).parents[1] / ".github" / "workflows" / "ci.yml").read_text(
+        encoding="utf-8"
+    )
     for command in [
         "ruff check .",
         "ruff format --check .",
@@ -1191,7 +1193,7 @@ def test_release_publish_is_fail_closed_on_full_quality_gate() -> None:
     # download the referenced run's artifacts, id-token scoped to the publish job.
     release = (
         Path(__file__).parents[1] / ".github" / "workflows" / "release.yml"
-    ).read_text()
+    ).read_text(encoding="utf-8")
     assert "python -m build" not in release
     assert "gh run download" in release
     assert "needs: promote" in release
@@ -1208,9 +1210,9 @@ def test_synthetic_examples_match_current_schema_scoring_and_renderer(
 ) -> None:
     root = Path(__file__).parents[1] / "examples"
     result = ScanResult.model_validate_json(
-        (root / f"scan_result_{label}.json").read_text()
+        (root / f"scan_result_{label}.json").read_text(encoding="utf-8")
     )
-    expected_markdown = (root / f"scan_report_{label}.md").read_text()
+    expected_markdown = (root / f"scan_report_{label}.md").read_text(encoding="utf-8")
     rescored = score_findings(result.findings)
     assert result.tool["version"] == "0.2.2"
     assert result.tool["schema"] == "forgeguard.scan-result.v0.3"

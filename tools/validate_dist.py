@@ -1,6 +1,7 @@
 """Verify exact wheel/sdist resources and installed behavior outside the checkout."""
 
 import json
+import os
 import subprocess
 import sys
 import tarfile
@@ -13,9 +14,9 @@ import jsonschema
 
 dist = Path(sys.argv[1] if len(sys.argv) > 1 else "dist").resolve()
 root = Path(__file__).resolve().parents[1]
-expected_version = tomllib.loads((root / "pyproject.toml").read_text())["project"][
-    "version"
-]
+expected_version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))[
+    "project"
+]["version"]
 required = [
     "versionsec/providers/gitea.py",
     "versionsec/providers/forgejo.py",
@@ -47,7 +48,7 @@ for product,p in PROVIDERS.items():
  reports.append({'json':r.model_dump(mode='json'),'sarif':to_sarif(r)})
 print(json.dumps({'module':str(pathlib.Path(versionsec.__file__).resolve()),
  'version':importlib.metadata.version('versionsec'),'reports':reports,
- 'schemas':{name:json.loads(files('versionsec').joinpath('schemas',name).read_text())
+ 'schemas':{name:json.loads(files('versionsec').joinpath('schemas',name).read_text(encoding='utf-8'))
  for name in ['assessment-v1.json','sarif-2.1.0.json']}}))
 """
 artifacts = sorted(dist.glob("*.whl")) + sorted(dist.glob("*.tar.gz"))
@@ -71,7 +72,9 @@ for artifact in artifacts:
         tmp = Path(tmp)
         env = tmp / "env"
         subprocess.run([sys.executable, "-m", "venv", str(env)], check=True)
-        python = env / "bin/python"
+        scripts_dir = env / ("Scripts" if os.name == "nt" else "bin")
+        python = scripts_dir / ("python.exe" if os.name == "nt" else "python")
+        cli_bin = scripts_dir / ("versionsec.exe" if os.name == "nt" else "versionsec")
         for args in [["-m", "pip", "install", str(artifact)], ["-m", "pip", "check"]]:
             subprocess.run(
                 [str(python), *args], cwd=tmp, check=True, stdout=subprocess.DEVNULL
@@ -89,7 +92,7 @@ for artifact in artifacts:
                 jsonschema.validators.validator_for(doc)(doc).validate(report[fmt])
         for args in [["--help"], ["scan", "--help"], ["checks"], ["providers"]]:
             subprocess.run(
-                [str(env / "bin/versionsec"), *args],
+                [str(cli_bin), *args],
                 cwd=tmp,
                 check=True,
                 stdout=subprocess.DEVNULL,

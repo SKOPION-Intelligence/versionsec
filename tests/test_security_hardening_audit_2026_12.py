@@ -7,6 +7,7 @@ import json
 import os
 import socket
 import ssl
+import sys
 import zlib
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,7 +25,7 @@ from versionsec.checks import (
     _semver,
     check_cve_27771,
 )
-from versionsec.cli import _read_safe_file, app
+from versionsec.cli import _read_safe_file, app, invocation_name, version_line
 from versionsec.client import (
     ForgeClient,
     _assert_public_target_async,
@@ -424,7 +425,7 @@ def test_exporters_and_output_safety_and_cli_hygiene(tmp_path: Path, monkeypatch
         nonlocal calls
         calls += 1
         if calls == 1:
-            p.write_text(txt)
+            p.write_text(txt, encoding="utf-8")
         else:
             raise OSError("disk full")
 
@@ -442,7 +443,7 @@ def test_exporters_and_output_safety_and_cli_hygiene(tmp_path: Path, monkeypatch
 
     # CLI rejects invalid --scan-id and invalid PEM --ca-bundle even on --dry-run
     bad_ca = tmp_path / "bad.pem"
-    bad_ca.write_text("not a pem certificate")
+    bad_ca.write_text("not a pem certificate", encoding="utf-8")
     res_cli = CliRunner().invoke(
         app,
         [
@@ -634,3 +635,104 @@ def test_additional_client_output_and_exporter_branches(tmp_path: Path, monkeypa
     assert "partialFingerprints" in str(sarif_nul)
     assert "CON.md" not in str(prepare_outputs("md", tmp_path / "ok.md"))
     assert "." in _broad_volumes([".", "/./", "   ", r"data\..\etc"])
+
+
+def test_audit_remediation_regressions(tmp_path: Path, monkeypatch):
+    # 1. identify() handles version comparison without false version_conflict when product is None
+    assert identify(None, "1.27.3", "1.27.3").version_conflict is False
+    assert identify(None, "1.26.1", "1.27.3").version_conflict is True
+
+    # 2. CLI config review normalizes --product case-insensitively like scan
+    snap_path = tmp_path / "snap.json"
+    cfg_raw = json.loads(Path("examples", "gitea-snapshot.json").read_bytes())
+    cfg_raw["snapshot_at"] = datetime.now(UTC).isoformat()
+    snap_path.write_text(json.dumps(cfg_raw), encoding="utf-8")
+    res_cfg = CliRunner().invoke(
+        app,
+        ["config", "review", "--snapshot", str(snap_path), "--product", " Gitea "],
+    )
+    assert res_cfg.exit_code == 0, res_cfg.output
+
+    # 3. _PinnedPublicBackend falls back across validated public IPs and still refuses mixed private IPs
+    attempts: list[tuple[str, int]] = []
+
+    class _Stream:
+        pass
+
+    class _FallbackInner:
+        async def connect_tcp(
+            self, host, port, timeout=None, local_address=None, socket_options=None
+        ):
+            attempts.append((host, port))
+            if host == "93.184.216.34":
+                raise httpcore.ConnectError("first public IP unreachable")
+            return _Stream()
+
+    backend = _PinnedPublicBackend()
+    backend._inner = _FallbackInner()
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda host, port, type=0: [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port)),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.35", port)),
+        ],
+    )
+    stream = asyncio.run(backend.connect_tcp("multi.example", 443))
+    assert isinstance(stream, _Stream)
+    assert attempts == [("93.184.216.34", 443), ("93.184.216.35", 443)]
+
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda host, port, type=0: [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port)),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port)),
+        ],
+    )
+    with pytest.raises(httpcore.ConnectError):
+        asyncio.run(backend.connect_tcp("mixed-private.example", 443))
+
+    # 4. Invisible format characters (ZWSP, LRM) are blocked in /api/v1/version and --known-version
+    for bad_ch in ("\u200b", "\u200e"):
+        res_cli = CliRunner().invoke(
+            app,
+            [
+                "scan",
+                "--url",
+                "https://forge.example",
+                "--authorized",
+                "--known-version",
+                f"1.27.3{bad_ch}",
+            ],
+        )
+        assert res_cli.exit_code == 2 and "REFUSED" in res_cli.output
+
+    async def exercise_invisible_version():
+        for bad_ch in ("\u200b", "\u200e"):
+            client = ForgeClient("https://synthetic.invalid")
+            await client._anon.aclose()
+            await client._auth.aclose()
+            payload = json.dumps(
+                {"version": f"1.27.3{bad_ch}"}, ensure_ascii=False
+            ).encode("utf-8")
+            client._anon = httpx.AsyncClient(
+                transport=httpx.MockTransport(
+                    lambda req, body=payload: httpx.Response(
+                        200, stream=_ChunkedAsyncStream([body])
+                    )
+                )
+            )
+            res = await client.get("/api/v1/version")
+            assert (
+                res is not None
+                and client.observations["/api/v1/version"]["error"] == "invalid_version"
+            )
+            await client._anon.aclose()
+
+    asyncio.run(exercise_invisible_version())
+
+    # 5. invocation_name() handles uppercase Windows .EXE suffix (PATHEXT)
+    monkeypatch.setattr(sys, "argv", [r"C:\Scripts\forgeguard.EXE"])
+    assert invocation_name() == "forgeguard"
+    assert "forgeguard compatibility CLI" in version_line()

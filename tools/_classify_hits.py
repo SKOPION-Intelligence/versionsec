@@ -6,8 +6,8 @@ A BUG is an active current-product surface that still says ForgeGuard by mistake
 This helper is not part of the shipped package.
 """
 
+import os
 import re
-import subprocess
 from collections import Counter
 from pathlib import Path
 
@@ -17,7 +17,6 @@ SCHEMA_IDS = (
     "forgeguard.config-snapshot.v1",
     "forgeguard.runner-snapshot.v1",
     "forgeguard.efinal-accounting.v1",
-    "forgeguard.engine.datetime",
 )
 # Schema $id URIs are stable contract identity, deliberately not rebranded.
 SCHEMA_ID_FILES = ("versionsec/schemas/",)
@@ -89,44 +88,53 @@ def classify(path: str, line: str) -> str:
     return "BUG"
 
 
-def main() -> None:
-    out = subprocess.run(
-        [
-            "grep",
-            "-rn",
-            "-i",
-            "forgeguard",
-            ".",
-            "--exclude-dir=.git",
-            "--exclude-dir=__pycache__",
-            "--exclude-dir=dist",
-            "--exclude-dir=.ruff_cache",
-            "--exclude-dir=.pytest_cache",
-            "--exclude-dir=build",
-            "--exclude-dir=.wheel-smoke",
-            "--exclude=.git",
-            "--exclude=*.bak",
-            "--exclude-dir=versionsec.egg-info",
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-    ).stdout.splitlines()
+EXCLUDED_DIRS = frozenset(
+    {
+        ".git",
+        "__pycache__",
+        "dist",
+        ".ruff_cache",
+        ".pytest_cache",
+        ".mypy_cache",
+        ".hypothesis",
+        "build",
+        ".wheel-smoke",
+        "versionsec.egg-info",
+        ".venv",
+    }
+)
 
+
+def _iter_forgeguard_hits(root: Path) -> list[tuple[str, int, str]]:
+    hits: list[tuple[str, int, str]] = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in sorted(dirnames) if d not in EXCLUDED_DIRS]
+        for filename in sorted(filenames):
+            if filename.endswith(".bak"):
+                continue
+            file_path = Path(dirpath) / filename
+            try:
+                raw = file_path.read_bytes()
+            except OSError:
+                continue
+            if b"\x00" in raw[:4096]:
+                continue
+            rel = file_path.relative_to(root).as_posix()
+            text = raw.decode("utf-8", errors="replace")
+            for number, line in enumerate(text.splitlines(), 1):
+                if "forgeguard" in line.lower():
+                    hits.append((rel, number, line))
+    return hits
+
+
+def main() -> None:
     counts: Counter = Counter()
     bugs = []
     rows = []
-    for entry in out:
-        try:
-            path, number, line = entry.split(":", 2)
-        except ValueError:
-            continue
-        path = path.lstrip("./")
-        if path == ".git":
-            continue
+    for path, number, line in _iter_forgeguard_hits(Path(".")):
         verdict = classify(path, line)
         counts[verdict] += 1
-        rows.append((verdict, path, number, line.strip()[:150]))
+        rows.append((verdict, path, str(number), line.strip()[:150]))
         if verdict == "BUG":
             bugs.append(f"{path}:{number}: {line.strip()[:160]}")
 

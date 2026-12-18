@@ -38,7 +38,9 @@ def validate(result):
         ("sarif-2.1.0.json", to_sarif(result)),
     ]:
         schema = json.loads(
-            files("versionsec").joinpath("schemas", filename).read_text()
+            files("versionsec")
+            .joinpath("schemas", filename)
+            .read_text(encoding="utf-8")
         )
         jsonschema.validators.validator_for(schema)(schema).validate(obj)
     assert Assessment.model_validate(data) == result
@@ -192,7 +194,9 @@ def test_offline_config_schema_and_zero_network(monkeypatch, product):
     monkeypatch.setattr(httpx.AsyncClient, "send", denied)
     s = snapshot(product)
     schema = json.loads(
-        files("versionsec").joinpath("schemas", "config-snapshot-v1.json").read_text()
+        files("versionsec")
+        .joinpath("schemas", "config-snapshot-v1.json")
+        .read_text(encoding="utf-8")
     )
     jsonschema.Draft202012Validator(schema).validate(s.model_dump())
     result = review(s, now=NOW, policy="public")
@@ -405,19 +409,24 @@ def test_dry_run_zero_network_and_format_validation(monkeypatch, product):
 
 def test_output_no_clobber_input_symlink_and_atomic_write(tmp_path):
     p = tmp_path / "input.json"
-    p.write_text("original")
+    p.write_text("original", encoding="utf-8")
     with pytest.raises(ValueError):
         prepare_outputs("json", p, p)
     symlink = tmp_path / "symlink.json"
-    symlink.symlink_to(p)
+    try:
+        symlink.symlink_to(p)
+    except OSError as exc:
+        if getattr(exc, "winerror", None) == 1314:
+            pytest.skip("Windows symlink privilege unavailable")
+        raise
     with pytest.raises(ValueError):
         prepare_outputs("json", symlink)
     with pytest.raises(FileExistsError):
         write_atomic(p, "replacement")
-    assert p.read_text() == "original"
+    assert p.read_text(encoding="utf-8") == "original"
     q = tmp_path / "new.json"
     write_atomic(q, "{}")
-    assert q.read_text() == "{}"
+    assert q.read_text(encoding="utf-8") == "{}"
     assert not list(tmp_path.glob(".versionsec-*"))
 
 
@@ -491,7 +500,7 @@ def test_cli_config_formats_and_exit_contract(tmp_path):
     s = snapshot()
     s = s.model_copy(update={"snapshot_at": datetime.now(UTC).isoformat()})
     path = tmp_path / "snapshot.json"
-    path.write_text(s.model_dump_json())
+    path.write_text(s.model_dump_json(), encoding="utf-8")
     for fmt in ["json", "md", "sarif"]:
         result = CliRunner().invoke(
             app, ["config", "review", "--snapshot", str(path), "--format", fmt]
@@ -520,7 +529,7 @@ def test_cli_config_formats_and_exit_contract(tmp_path):
         app, ["config", "review", "--snapshot", str(path), "--product", "forgejo"]
     )
     assert unknown.exit_code == 4
-    path.write_text('{"secret": "DO_NOT_ECHO_SENTINEL"}')
+    path.write_text('{"secret": "DO_NOT_ECHO_SENTINEL"}', encoding="utf-8")
     refused = CliRunner().invoke(app, ["config", "review", "--snapshot", str(path)])
     assert refused.exit_code == 2
     assert "DO_NOT_ECHO_SENTINEL" not in refused.output
@@ -580,18 +589,17 @@ def test_cli_live_transport_is_locally_mocked(monkeypatch):
 )
 def test_golden_contracts(name):
     result = Assessment.model_validate_json(
-        Path("examples", "golden-" + name + ".json").read_text()
+        Path("examples", "golden-" + name + ".json").read_text(encoding="utf-8")
     )
     validate(result)
     assert to_sarif(result) == json.loads(
-        Path("examples", "golden-" + name + ".sarif").read_text()
+        Path("examples", "golden-" + name + ".sarif").read_text(encoding="utf-8")
     )
     from versionsec.exporters.markdown import render_markdown
 
-    assert (
-        render_markdown(result)
-        == Path("examples", "golden-" + name + ".md").read_text()
-    )
+    assert render_markdown(result) == Path(
+        "examples", "golden-" + name + ".md"
+    ).read_text(encoding="utf-8")
     if name in ("mixed", "unsupported"):
         assert not result.score.assessed
     if name == "public":
@@ -606,10 +614,9 @@ def test_official_sarif_schema_hash_and_notice():
         hashlib.sha256(schema.read_bytes()).hexdigest()
         == "c3b4bb2d6093897483348925aaa73af03b3e3f4bd4ca38cef26dcb4212a2682e"
     )
-    assert (
-        "All Rights Reserved"
-        in files("versionsec").joinpath("schemas", "OASIS_NOTICE.md").read_text()
-    )
+    assert "All Rights Reserved" in files("versionsec").joinpath(
+        "schemas", "OASIS_NOTICE.md"
+    ).read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("version", ["15.0.8", "16.0.4"])

@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import json
-import re
 import socket
 import ssl
 import time
@@ -12,14 +11,13 @@ from urllib.parse import urlsplit
 
 import httpcore
 import httpx
+from httpcore._backends.anyio import AnyIOBackend
 
-from .safety import SAFE_GET_PATHS
+from .safety import CONTROL_OR_BIDI_RE, SAFE_GET_PATHS, TOKEN_RE
 from .urls import normalize_target_url
 from .version import __version__
 
 _UA = f"VersionSec-by-SKOPION/{__version__} (read-only; own-authorized-only)"
-_TOKEN_RE = re.compile(r"^[\x21-\x7e]{1,512}$")
-_CONTROL_OR_BIDI_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
 _SPECIAL_DENY_NETS = (
     ipaddress.ip_network("100.64.0.0/10"),  # CGNAT RFC 6598
     ipaddress.ip_network("192.88.99.0/24"),  # Deprecated 6to4 relay anycast
@@ -131,8 +129,6 @@ class _PinnedPublicBackend(httpcore.AsyncNetworkBackend):
 
     def _get_inner(self) -> httpcore.AsyncNetworkBackend:
         if self._inner is None:
-            from httpcore._backends.anyio import AnyIOBackend
-
             self._inner = AnyIOBackend()
         return self._inner
 
@@ -160,20 +156,28 @@ class _PinnedPublicBackend(httpcore.AsyncNetworkBackend):
                 pinned_ips = _validate_resolved_infos(infos)
             except (OSError, ValueError) as exc:
                 raise httpcore.ConnectError(str(exc)) from exc
-            target_ip = pinned_ips[0]
         else:
             if _is_non_public_ip(ip):
                 raise httpcore.ConnectError(
                     "Private or non-public target IP refused by --deny-private"
                 )
-            target_ip = host
-        return await self._get_inner().connect_tcp(
-            target_ip,
-            port,
-            timeout=timeout,
-            local_address=local_address,
-            socket_options=socket_options,
-        )
+            pinned_ips = [host]
+        inner = self._get_inner()
+        last_exc: Exception | None = None
+        for target_ip in dict.fromkeys(pinned_ips):
+            try:
+                return await inner.connect_tcp(
+                    target_ip,
+                    port,
+                    timeout=timeout,
+                    local_address=local_address,
+                    socket_options=socket_options,
+                )
+            except (OSError, httpcore.ConnectError) as exc:
+                last_exc = exc
+        if isinstance(last_exc, httpcore.ConnectError):
+            raise last_exc
+        raise httpcore.ConnectError(str(last_exc)) from last_exc
 
     async def connect_unix_socket(
         self, path: str, timeout: float | None = None, socket_options=None
@@ -189,7 +193,6 @@ class _PinnedPublicTransport(httpx.AsyncHTTPTransport):
 
     def __init__(self, *, verify: bool | str | ssl.SSLContext) -> None:
         ssl_context = httpx.create_ssl_context(verify=verify, trust_env=False)
-        super().__init__(verify=verify, trust_env=False)
         self._pool = httpcore.AsyncConnectionPool(
             ssl_context=ssl_context,
             max_connections=100,
@@ -280,7 +283,7 @@ class ForgeClient:
             raise ValueError("Timeout exceeds transport bounds")
         if not 1 <= request_budget <= 12 or not 1 <= body_limit <= 262144:
             raise ValueError("Request or body budget exceeds transport bounds")
-        if token is not None and not _TOKEN_RE.fullmatch(token):
+        if token is not None and not TOKEN_RE.fullmatch(token):
             raise ValueError(
                 "Token must contain printable non-whitespace ASCII characters"
             )
@@ -482,7 +485,7 @@ class ForgeClient:
                                 )
                                 if isinstance(raw, str) and 0 < len(raw.strip()) <= 128:
                                     raw = raw.strip()
-                                    if _CONTROL_OR_BIDI_RE.search(raw) or (
+                                    if CONTROL_OR_BIDI_RE.search(raw) or (
                                         self._token and self._token in raw
                                     ):
                                         obs["error"] = "invalid_version"

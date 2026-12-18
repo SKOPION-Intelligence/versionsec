@@ -9,11 +9,12 @@ import stat
 import sys
 from importlib.metadata import entry_points
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 from pydantic import ValidationError
 
+from .advisories.evaluator import catalog
 from .client import ForgeClient
 from .config_review import Snapshot, review
 from .engine import assess
@@ -22,12 +23,11 @@ from .output import prepare_outputs, render_outputs
 from .providers.registry import PROVIDERS
 from .runner_review import RunnerSnapshot
 from .runner_review import review as runner_review_fn
+from .safety import CONTROL_OR_BIDI_RE, TOKEN_RE
 from .urls import normalize_target_url
 from .version import __version__
 
-_TOKEN_RE = re.compile(r"^[\x21-\x7e]{1,512}$")
 _SCAN_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
-_CONTROL_OR_BIDI_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
 
 app = typer.Typer(
     add_completion=False,
@@ -50,8 +50,8 @@ CANONICAL_ENTRYPOINT = "versionsec"
 
 def invocation_name() -> str:
     """Return the console-script name the user actually invoked."""
-    raw = Path(sys.argv[0]).name if sys.argv and sys.argv[0] else ""
-    return raw.removesuffix(".exe").removesuffix(".py").lower()
+    raw = Path(sys.argv[0]).name.lower() if sys.argv and sys.argv[0] else ""
+    return raw.removesuffix(".exe").removesuffix(".py")
 
 
 def alias_entrypoints() -> frozenset[str]:
@@ -183,7 +183,7 @@ def _finish(result, paths):
         rendered = render_outputs(result, paths)
     except (OSError, ValueError):
         typer.echo("EXECUTION ERROR: could not safely write report output", err=True)
-        raise typer.Exit(3)
+        raise typer.Exit(3) from None
     if rendered is not None:
         typer.echo(rendered, nl=False)
     if not result.score.assessed:
@@ -259,7 +259,7 @@ def scan(
     if token is not None:
         if not token.strip():
             _refuse("Token must not be empty or whitespace-only")
-        if not _TOKEN_RE.fullmatch(token):
+        if not TOKEN_RE.fullmatch(token):
             _refuse(
                 "Token contains invalid control characters, whitespace, or non-ASCII bytes"
             )
@@ -270,7 +270,7 @@ def scan(
         if not _SCAN_ID_RE.fullmatch(scan_id):
             raise ValueError("Scan ID must match ^[A-Za-z0-9._-]{1,64}$")
         if known_version is not None and (
-            len(known_version) > 128 or _CONTROL_OR_BIDI_RE.search(known_version)
+            len(known_version) > 128 or CONTROL_OR_BIDI_RE.search(known_version)
         ):
             raise ValueError(
                 "Inventory version exceeds length limit or contains control characters"
@@ -319,7 +319,7 @@ def scan(
         return
     try:
         # Preserve the existing five positional arguments for integrations.
-        extra = {}
+        extra: dict[str, Any] = {}
         if profile != "standard":
             extra["profile"] = profile
         if policy != "unspecified":
@@ -331,7 +331,7 @@ def scan(
         result = asyncio.run(_run(url, token, known_version, product, scan_id, **extra))
     except (OSError, ValueError, RuntimeError):
         typer.echo("EXECUTION ERROR: assessment could not be completed", err=True)
-        raise typer.Exit(3)
+        raise typer.Exit(3) from None
     _finish(result, paths)
 
 
@@ -346,6 +346,7 @@ def config_review(
     fmt: Annotated[str, typer.Option("--format")] = "md",
 ):
     """Zero-network configuration review; no app.ini discovery or runtime claims."""
+    product = product.strip().lower() if product is not None else None
     if policy not in ("public", "private", "unspecified") or product not in (
         None,
         "gitea",
@@ -411,8 +412,6 @@ def list_providers():
 @app.command("checks")
 def list_checks():
     """List implemented checks and their evidence scopes."""
-    from .advisories.evaluator import catalog
-
     checks = {
         "FG-VER": "Operator product and version provenance",
         "FG-VER-DISCLOSE": "Observed anonymous version",

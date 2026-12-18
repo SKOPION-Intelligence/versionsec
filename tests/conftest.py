@@ -18,11 +18,11 @@ def fresh_runner_snapshot(tmp_path):
     """
 
     def make(name):
-        raw = json.loads((EXAMPLES / name).read_text())
+        raw = json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
         moment = datetime.now(UTC) - timedelta(days=1)
         raw["snapshot_at"] = moment.strftime("%Y-%m-%dT%H:%M:%SZ")
         path = tmp_path / f"fresh-{name}"
-        path.write_text(json.dumps(raw))
+        path.write_text(json.dumps(raw), encoding="utf-8")
         return path
 
     return make

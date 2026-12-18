@@ -35,7 +35,9 @@ def validate(result):
         ("sarif-2.1.0.json", to_sarif(result)),
     ]:
         schema = json.loads(
-            files("versionsec").joinpath("schemas", filename).read_text()
+            files("versionsec")
+            .joinpath("schemas", filename)
+            .read_text(encoding="utf-8")
         )
         jsonschema.validators.validator_for(schema)(schema).validate(obj)
     assert Assessment.model_validate(data) == result
@@ -50,7 +52,9 @@ def test_offline_runner_schema_and_zero_network(monkeypatch, product):
     monkeypatch.setattr(httpx.AsyncClient, "send", denied)
     s = snapshot(product)
     schema = json.loads(
-        files("versionsec").joinpath("schemas", "runner-snapshot-v1.json").read_text()
+        files("versionsec")
+        .joinpath("schemas", "runner-snapshot-v1.json")
+        .read_text(encoding="utf-8")
     )
     jsonschema.Draft202012Validator(schema).validate(s.model_dump())
     result = review(s, now=NOW)
@@ -136,7 +140,7 @@ def test_forbidden_secret_field_refused_without_echo(monkeypatch):
     raw = json.loads(Path("examples", "gitea-runner-snapshot.json").read_bytes())
     raw["token"] = "SECRET_SHOULD_NOT_LEAK_9f8e7d6c"
     path = Path("tests", "fixtures", "_runner_secret_tmp.json")
-    path.write_text(json.dumps(raw))
+    path.write_text(json.dumps(raw), encoding="utf-8")
     try:
         runner = CliRunner()
         result = runner.invoke(app, ["runner", "review", "--snapshot", str(path)])
@@ -282,7 +286,7 @@ def test_cli_runner_review_md_and_json_and_sarif(tmp_path, fresh_runner_snapshot
 
 def test_cli_runner_review_no_clobber_output(tmp_path):
     out = tmp_path / "exists.md"
-    out.write_text("pre-existing")
+    out.write_text("pre-existing", encoding="utf-8")
     runner = CliRunner()
     result = runner.invoke(
         app,
@@ -296,7 +300,7 @@ def test_cli_runner_review_no_clobber_output(tmp_path):
         ],
     )
     assert result.exit_code == 2
-    assert out.read_text() == "pre-existing"
+    assert out.read_text(encoding="utf-8") == "pre-existing"
 
 
 def test_providers_command_lists_runner_metadata():

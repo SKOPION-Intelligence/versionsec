@@ -57,8 +57,6 @@ Future work: additional qualified releases, reviewed advisory coverage, explicit
 
 ## Historical 0.2.2 roadmap
 
-# Roadmap
-
 Items below are planned and are not implemented in VersionSec 0.2.2 unless stated otherwise.
 
 ## Truth-correct current scope

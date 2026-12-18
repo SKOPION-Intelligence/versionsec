@@ -1,6 +1,6 @@
 """VersionSec by SKOPION Intelligence.
 
-Read-only security posture and supply-chain visibility for self-hosted Gitea.
+Read-only security posture review for self-hosted Gitea or Forgejo.
 Scope is limited to one own or explicitly authorized instance.
 """
 

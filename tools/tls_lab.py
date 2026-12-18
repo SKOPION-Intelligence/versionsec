@@ -120,7 +120,9 @@ def main() -> int:
             "basicConstraints=critical,CA:TRUE,pathlen:0",
         ]
     )
-    (tmp / "proxy.py").write_text(PROXY_SCRIPT.replace("SERVERNAME", server))
+    (tmp / "proxy.py").write_text(
+        PROXY_SCRIPT.replace("SERVERNAME", server), encoding="utf-8"
+    )
 
     result = {"status": "FAIL", "cases": 0}
     try:
@@ -349,7 +351,7 @@ def main() -> int:
                 "non-https observed"
             )
             (e / "logs" / ("tls-subpath-" + str(auth) + ".json")).write_text(
-                json.dumps(report, indent=2)
+                json.dumps(report, indent=2), encoding="utf-8"
             )
         req = json.loads(
             "["
@@ -385,8 +387,12 @@ def main() -> int:
         cleanup["at_utc"] = datetime.now(UTC).isoformat()
         cleanup["run_prefix"] = prefix
         (e / "cleanup").mkdir(parents=True, exist_ok=True)
-        (e / "cleanup" / "tls-cleanup.json").write_text(json.dumps(cleanup, indent=2))
-        (e / "TLS_SUBPATH_MATRIX.json").write_text(json.dumps(result, indent=2))
+        (e / "cleanup" / "tls-cleanup.json").write_text(
+            json.dumps(cleanup, indent=2), encoding="utf-8"
+        )
+        (e / "TLS_SUBPATH_MATRIX.json").write_text(
+            json.dumps(result, indent=2), encoding="utf-8"
+        )
     return 0 if (result["status"] == "PASS" and cleanup["status"] == "PASS") else 1
 
 

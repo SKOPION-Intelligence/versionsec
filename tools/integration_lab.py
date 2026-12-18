@@ -182,7 +182,9 @@ def readback_config(
         "settings": present,
         "declared_defaults": missing,
     }
-    (cdir / "config_snapshot.json").write_text(json.dumps(snapshot, indent=2))
+    (cdir / "config_snapshot.json").write_text(
+        json.dumps(snapshot, indent=2), encoding="utf-8"
+    )
     call(
         ["docker", "cp", str(cdir / "config_snapshot.json"), client + ":/tmp/snap.json"]
     )
@@ -209,7 +211,7 @@ def readback_config(
             ],
             False,
         )
-        (cdir / f"config_review.{fmt}").write_text(r.stdout)
+        (cdir / f"config_review.{fmt}").write_text(r.stdout, encoding="utf-8")
         reports[fmt] = r.stdout
         exits_by_format[fmt] = r.returncode
     review = json.loads(reports["json"])
@@ -238,7 +240,9 @@ def readback_config(
         "expected_exit": details["expected_exit"],
         "assessed": details["assessed"],
     }
-    (cdir / "chain.json").write_text(json.dumps(chain, indent=2, default=str))
+    (cdir / "chain.json").write_text(
+        json.dumps(chain, indent=2, default=str), encoding="utf-8"
+    )
     if mismatches:
         raise RuntimeError(
             "config readback mismatch: " + json.dumps(mismatches, default=str)
@@ -440,7 +444,9 @@ try:
                         ),
                     ]:
                         sch = json.loads(
-                            files("versionsec").joinpath("schemas", schema).read_text()
+                            files("versionsec")
+                            .joinpath("schemas", schema)
+                            .read_text(encoding="utf-8")
                         )
                         jsonschema.validators.validator_for(sch)(sch).validate(doc)
                     # R05: real config read-back from this container before cleanup
@@ -483,7 +489,7 @@ try:
                         )
                 matrix.append(row)
                 (e / "04_INTEGRATION_MATRIX.json").write_text(
-                    json.dumps(matrix, indent=2)
+                    json.dumps(matrix, indent=2), encoding="utf-8"
                 )
                 print(variant, row["status"], row.get("error", ""), flush=True)
 finally:
@@ -503,9 +509,12 @@ finally:
                 "failures": cleanup_failures,
             },
             indent=2,
-        )
+        ),
+        encoding="utf-8",
     )
 problems = evaluate_matrix(matrix, cleanup_failures)
-(e / "matrix_gate.json").write_text(json.dumps({"problems": problems}, indent=2))
+(e / "matrix_gate.json").write_text(
+    json.dumps({"problems": problems}, indent=2), encoding="utf-8"
+)
 if problems:
     raise SystemExit(1)
