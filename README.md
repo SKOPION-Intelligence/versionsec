@@ -17,23 +17,23 @@
 
 Read-only posture assessment for one explicitly authorized self-hosted Gitea or Forgejo instance, or an explicitly supplied anonymized configuration snapshot.
 
-## Current release — 0.7.4
+## Current release - 0.7.4
 
 Hardens HTTP client DNS pinning against TOCTOU/rebinding, expanded SSRF CIDR blocks (6to4/Teredo/NAT64/CGNAT), compression-bomb streaming caps, FIFO-safe `--ca-bundle`/snapshot reads, JSON/Markdown/SARIF exporters, ReDoS-bounded semver parsing, and offline hash-pinned `--no-build-isolation` CI builds. Builds on the `0.7.3` SKOPION stewardship baseline, which added opt-in `--deny-private` target enforcement, `O_NOFOLLOW` symlink refusal on snapshot/CA reads, token hygiene checks, SARIF logical target locations and runner fingerprint isolation, stale-snapshot `undetermined` runner semantics, and `GHSA-rcr6-4jqh-j84m` (`CVE-2026-60004` / `FG-CVE-60004`, CISA KEV) in the frozen Gitea catalog. `0.7.2` made PyPI long-description documentation links absolute and `0.7.1` fixed `--version`; schemas and compatibility aliases are unchanged. See [CHANGELOG.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/CHANGELOG.md).
 
-## VersionSec — 0.7.0
+## VersionSec - 0.7.0
 
 The ForgeGuard → VersionSec rebrand. No capability was removed: the separate Gitea or Forgejo providers, read-only live posture assessment, offline configuration review, offline runner review, Markdown/JSON/SARIF exports and deterministic completeness semantics all carry over unchanged. Canonical CLI is `versionsec`, canonical import is `versionsec`; the `forgeguard` CLI and `import forgeguard` continue to work through a compatibility shim that resolves to the same implementation. Machine-readable schema identifiers (`forgeguard.assessment.v1`, `forgeguard.config-snapshot.v1`, `forgeguard.runner-snapshot.v1`) and all `FG-*` finding IDs are deliberately unchanged so existing report consumers keep working. See [MIGRATION.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/MIGRATION.md).
 
-## Control Plane Hardening — 0.6.0
+## Control Plane Hardening - 0.6.0
 
-Adds an offline runner posture review (`versionsec runner review`) for the trust boundaries that matter most to a Gitea or Forgejo administrator: execution engine isolation, privileged mode, host volume mounts, Docker socket exposure, job network mode, ephemeral registration, and the experimental Forgejo plugin engine. Runner review is zero-network, evaluates only an explicitly supplied `forgeguard.runner-snapshot.v1` snapshot, and never reads runner credentials, `.runner` files, or Docker/registry secrets. Runner qualification targets are Gitea Runner 3.4.2 and Forgejo Runner 13.0.0 / 13.1.0 — see [upstream evidence](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/UPSTREAM.md) and [runner review](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/RUNNER_REVIEW.md).
+Adds an offline runner posture review (`versionsec runner review`) for the trust boundaries that matter most to a Gitea or Forgejo administrator: execution engine isolation, privileged mode, host volume mounts, Docker socket exposure, job network mode, ephemeral registration, and the experimental Forgejo plugin engine. Runner review is zero-network, evaluates only an explicitly supplied `forgeguard.runner-snapshot.v1` snapshot, and never reads runner credentials, `.runner` files, or Docker/registry secrets. Runner qualification targets are Gitea Runner 3.4.2 and Forgejo Runner 13.0.0 / 13.1.0; see [upstream evidence](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/UPSTREAM.md) and [runner review](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/RUNNER_REVIEW.md).
 
-## Multi-Forge Support — 0.5.0
+## Multi-Forge Support - 0.5.0
 
 Adds Gitea or Forgejo as separate providers, with operator-declared product identity, finite provider-specific advisory catalogs, exposure intent, request profiles, offline configuration review of an explicitly supplied snapshot, and JSON/Markdown/SARIF exports. It does not scan application source code or private artifact contents.
 
-Qualification targets are Gitea 1.26.4 / 1.27.3 and Forgejo 15.0.8 / 16.0.4 — these are the exact tested targets, not a universal support promise; see [release notes](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/RELEASE_CANDIDATE_0_5.md) and the CI evidence linked from the release.
+Qualification targets are Gitea 1.26.4 / 1.27.3 and Forgejo 15.0.8 / 16.0.4: these are the exact tested targets, not a universal support promise; see [release notes](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/RELEASE_CANDIDATE_0_5.md) and the CI evidence linked from the release.
 
 ## Install
 
