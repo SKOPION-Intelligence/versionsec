@@ -8,6 +8,7 @@ import os
 import socket
 import ssl
 import sys
+import time
 import zlib
 from datetime import UTC, datetime
 from pathlib import Path
@@ -731,6 +732,57 @@ def test_audit_remediation_regressions(tmp_path: Path, monkeypatch):
     t_backend._inner = _AlwaysTimeoutInner()
     with pytest.raises(httpcore.ConnectTimeout):
         asyncio.run(t_backend.connect_tcp("all-timeout.example", 443, timeout=2.0))
+
+    # Slow DNS eats connect budget so remaining timeout is split / enforced accurately
+    dns_timeouts: list[tuple[str, float | None]] = []
+
+    class _RecordingInner:
+        async def connect_tcp(
+            self, host, port, timeout=None, local_address=None, socket_options=None
+        ):
+            dns_timeouts.append((host, timeout))
+            return _Stream()
+
+    def slow_getaddrinfo(host, port, type=0):
+        time.sleep(0.15)
+        return [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port)),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.35", port)),
+        ]
+
+    t_backend._inner = _RecordingInner()
+    monkeypatch.setattr(socket, "getaddrinfo", slow_getaddrinfo)
+    asyncio.run(t_backend.connect_tcp("slow-dns.example", 443, timeout=0.4))
+    assert dns_timeouts and dns_timeouts[0][1] is not None and dns_timeouts[0][1] < 0.2
+    with pytest.raises(httpcore.ConnectTimeout):
+        asyncio.run(t_backend.connect_tcp("exhausted-dns.example", 443, timeout=0.05))
+
+    # ForgeClient.get passes capped remaining total_timeout into client.stream()
+    async def exercise_remaining_timeout_cap():
+        seen_timeouts: list[object] = []
+
+        class _CaptureStreamClient(httpx.AsyncClient):
+            def stream(self, method, url, **kwargs):
+                seen_timeouts.append(kwargs.get("timeout"))
+                return super().stream(method, url, **kwargs)
+
+        client = ForgeClient(
+            "https://synthetic.invalid", timeout=2.0, total_timeout=0.6
+        )
+        await client._anon.aclose()
+        await client._auth.aclose()
+        client._anon = _CaptureStreamClient(
+            transport=httpx.MockTransport(
+                lambda req: httpx.Response(200, json={"version": "1.27.3"})
+            )
+        )
+        res = await client.get("/api/v1/version")
+        assert res is not None
+        assert len(seen_timeouts) == 1
+        assert isinstance(seen_timeouts[0], float) and seen_timeouts[0] <= 0.6
+        await client._anon.aclose()
+
+    asyncio.run(exercise_remaining_timeout_cap())
 
     # 4. Invisible format characters (ZWSP, LRM) are blocked in /api/v1/version and --known-version
     for bad_ch in ("\u200b", "\u200e"):

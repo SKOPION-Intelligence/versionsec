@@ -140,6 +140,7 @@ class _PinnedPublicBackend(httpcore.AsyncNetworkBackend):
         local_address: str | None = None,
         socket_options=None,
     ) -> httpcore.AsyncNetworkStream:
+        deadline = None if timeout is None else time.monotonic() + timeout
         if "%" in host:
             raise httpcore.ConnectError(
                 "Private or scoped target address refused by --deny-private"
@@ -163,7 +164,6 @@ class _PinnedPublicBackend(httpcore.AsyncNetworkBackend):
                 )
             pinned_ips = [host]
         unique_ips = list(dict.fromkeys(pinned_ips))
-        deadline = None if timeout is None else time.monotonic() + timeout
         inner = self._get_inner()
         last_exc: Exception | None = None
         for idx, target_ip in enumerate(unique_ips):
@@ -183,6 +183,8 @@ class _PinnedPublicBackend(httpcore.AsyncNetworkBackend):
                 )
             except (OSError, httpcore.ConnectError, httpcore.ConnectTimeout) as exc:
                 last_exc = exc
+        if last_exc is None:
+            raise httpcore.ConnectTimeout("Timed out before TCP connect")
         if isinstance(last_exc, (httpcore.ConnectError, httpcore.ConnectTimeout)):
             raise last_exc
         raise httpcore.ConnectError(str(last_exc)) from last_exc
@@ -445,9 +447,10 @@ class ForgeClient:
                 else {}
             )
             try:
-                async with asyncio.timeout(min(remaining, self._timeout)):
+                step_timeout = min(remaining, self._timeout)
+                async with asyncio.timeout(step_timeout):
                     async with client.stream(
-                        "GET", self.base + path, headers=headers
+                        "GET", self.base + path, headers=headers, timeout=step_timeout
                     ) as response:
                         ok, data = await self._read_response_bytes(response, path)
                         if not ok:

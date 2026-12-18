@@ -110,9 +110,11 @@ def _iter_forgeguard_hits(root: Path) -> list[tuple[str, int, str]]:
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in sorted(dirnames) if d not in EXCLUDED_DIRS]
         for filename in sorted(filenames):
-            if filename.endswith(".bak"):
+            if filename == ".git" or filename.endswith(".bak"):
                 continue
             file_path = Path(dirpath) / filename
+            if file_path.is_symlink():
+                continue
             try:
                 raw = file_path.read_bytes()
             except OSError:
