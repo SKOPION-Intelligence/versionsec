@@ -6,6 +6,21 @@ The format is based on Keep a Changelog, and this project adheres to semantic ve
 
 ## [Unreleased]
 
+## [0.7.5] - 2026-12-18
+
+### Fixed
+
+- Resolved `12` strict `mypy` typing errors across `versionsec/providers/` (`base.py`, `gitea.py`, `forgejo.py`), `versionsec/advisories/models.py`, `versionsec/checks.py`, `versionsec/assessment.py`, `versionsec/engine.py`, and `versionsec/cli.py`.
+- Fixed missing `--hash=sha256:` continuation backslashes in `requirements/dev.txt` and `requirements/fuzz.txt` (`hypothesis==6.170.22`) with an orphaned-hash regression test in `tests/test_dependency_pinning.py`.
+- Fixed Windows uppercase `.EXE` suffix ordering and `--product` normalization in `versionsec/cli.py`, false `version_conflict` handling on `identify(None, ...)` in `versionsec/engine.py`, and DNS deadline/timeout budget propagation and `httpcore.ConnectTimeout` handling in `versionsec/client.py`.
+- Extended `versionsec/safety.py` sanitization for `U+200B..U+200F` and `U+FEFF`, refactored `versionsec/runner_review.py:review()` into focused helpers, and hardened UTF-8 encoding and Windows symlink handling across `tests/` and `tools/`.
+
+### Changed
+
+- Added hash-pinned `mypy==2.5.0` to `requirements/dev.{in,txt}` and `pyproject.toml` (`[project.optional-dependencies].dev`), and added a blocking `mypy versionsec forgeguard` check to `.github/workflows/ci.yml`.
+- Regenerated all `requirements/*.txt` lockfiles with `uv pip compile --generate-hashes --universal --python-version 3.11` so `--require-hashes` installs cleanly across Linux and Windows, enforced LF line endings via `.gitattributes`, enabled Ruff `RUF001..RUF003` confusable-character rules in `pyproject.toml`, and replaced Markdown em-dashes with ASCII punctuation.
+- Bumped the `forgeguard==0.7.5` compatibility bridge (`versionsec==0.7.5`).
+
 ## [0.7.4] - 2026-12-07
 
 ### Security

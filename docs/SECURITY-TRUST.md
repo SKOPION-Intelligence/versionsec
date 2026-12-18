@@ -7,7 +7,7 @@ proof of compromise or absence of compromise.
 
 - [Security policy](../SECURITY.md), [security model](SECURITY_MODEL.md) and [authorized-use boundary](../AUTHORIZED_USE.md)
 - [Contribution process](../CONTRIBUTING.md), [governance](../GOVERNANCE.md), [maintainers](../MAINTAINERS.md) and [support](../SUPPORT.md)
-- CI runs lint, format, compile, tests with a coverage floor, dependency checks and exact-wheel smoke checks.
+- CI runs lint, format, compile, `mypy` type checking, tests with a branch-coverage floor, dependency checks and exact-wheel smoke checks.
 - Every dependency installed from an index is version-pinned and hash-pinned; CI installs run under `--require-hashes` ([dependency pinning](DEPENDENCY_PINNING.md)).
 - Snapshot parsing and report serialisation are fuzzed with Atheris via ClusterFuzzLite, and covered by Hypothesis property tests ([fuzzing](FUZZING.md)).
 - GitHub default CodeQL setup is active; dependency review, Dependabot, secret scanning and OpenSSF Scorecard supplement it.

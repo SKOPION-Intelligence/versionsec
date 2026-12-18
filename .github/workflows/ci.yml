@@ -32,6 +32,8 @@ jobs:
         run: ruff format --check .
       - name: Compile
         run: python -m compileall versionsec
+      - name: Type check
+        run: mypy versionsec forgeguard
       - name: Test
         run: python -m pytest -q --cov=versionsec --cov-branch --cov-fail-under=91.28
       - name: Check installed dependencies

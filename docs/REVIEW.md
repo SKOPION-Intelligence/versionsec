@@ -25,6 +25,7 @@ Two details worth stating precisely rather than implying:
 | Gate | What it catches |
 | --- | --- |
 | `ruff check` / `ruff format --check` | style and a class of correctness defects |
+| `mypy versionsec forgeguard` | static type mismatches across modules |
 | `pytest` with the coverage floor | behaviour regressions, untested new code |
 | `pip check` | a locked version that no longer satisfies `pyproject.toml` |
 | wheel smoke, outside the checkout | packaging defects invisible in a source tree |

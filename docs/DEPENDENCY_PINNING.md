@@ -35,30 +35,20 @@ artifact this workflow just built, not an index download.
 
 ## Regenerating a lock
 
-Resolve on **Python 3.11**, the lowest version the project supports. A lock
-resolved on 3.12 is not valid on 3.11: `jaraco-context` pulls in
-`backports.tarfile` only below 3.12, and `--require-hashes` then rejects the
-install because that package has no recorded hash.
+Resolve on **Python 3.11** (the lowest version the project supports) with `--universal` so platform-specific markers (such as Linux keyring backends and Windows `colorama`/`pywin32-ctypes`) remain hash-pinned across Linux and Windows, and compile `dev`/`fuzz`/`build` against the lower layers with `-c` so the runtime layer cannot drift:
 
 ```bash
-python3.11 -m venv /tmp/lockenv
-/tmp/lockenv/bin/pip install 'pip<25.1' 'pip-tools==7.5.1'
-
-/tmp/lockenv/bin/pip-compile --generate-hashes --allow-unsafe --strip-extras \
-  --output-file requirements/dev.txt requirements/dev.in
+uv pip compile --generate-hashes --universal --python-version 3.11 --no-emit-index-url \
+  -o requirements/runtime.txt requirements/runtime.in
+uv pip compile --generate-hashes --universal --python-version 3.11 --no-emit-index-url \
+  -c requirements/runtime.txt -o requirements/dev.txt requirements/dev.in
+uv pip compile --generate-hashes --universal --python-version 3.11 --no-emit-index-url \
+  -c requirements/dev.txt -o requirements/fuzz.txt requirements/fuzz.in
+uv pip compile --generate-hashes --universal --python-version 3.11 --no-emit-index-url \
+  -c requirements/dev.txt -o requirements/build.txt requirements/build.in
 ```
 
-`pip-tools` 7.5.1 needs `pip < 25.1`; newer pip removed
-`pip._internal.utils.compat.stdlib_pkgs`, which `piptools.sync` imports.
-
-After regenerating, verify the lock on **both** supported interpreters:
-
-```bash
-for py in python3.11 python3.12; do
-  rm -rf /tmp/check && $py -m venv /tmp/check
-  /tmp/check/bin/pip install --require-hashes -r requirements/dev.txt
-done
-```
+After regenerating, verify the lock on **both** supported interpreters (`3.11` and `3.12`) using `pip install --require-hashes -r requirements/dev.txt`.
 
 When a version in `requirements/dev.in` changes, change the matching pin in the
 `dev` extra of `pyproject.toml` too. `tests/test_dependency_pinning.py` fails if
