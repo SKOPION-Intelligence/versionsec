@@ -11,6 +11,7 @@ from .engine import finding, identify, result_for
 from .models import EvidenceState, Status, Target
 from .providers.base import ForgeProvider, release_version
 from .providers.registry import get_provider
+from .safety import validate_rfc3339_timestamp
 
 _RUNNER_PRODUCT_FOR = {"gitea": "gitea-runner", "forgejo": "forgejo-runner"}
 _BROAD_VOLUME_PATTERNS = {"**", "/**", "/", "/*", "**/*"}
@@ -47,16 +48,7 @@ class RunnerSnapshot(BaseModel):
     @field_validator("snapshot_at")
     @classmethod
     def timestamp(cls, value):
-        if not re.fullmatch(
-            r"\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:[Zz]|[+-]\d{2}:\d{2})",
-            value,
-            flags=re.ASCII,
-        ):
-            raise ValueError("Snapshot timestamp must match RFC 3339 format")
-        parsed = datetime.fromisoformat(value)
-        if parsed.tzinfo is None:
-            raise ValueError("Snapshot timestamp must include timezone")
-        return value
+        return validate_rfc3339_timestamp(value)
 
     @field_validator("valid_volumes")
     @classmethod
@@ -142,10 +134,9 @@ def _review_version(
     reason_suffix: str,
 ) -> EvidenceFinding:
     runner_qualified = (
-        snapshot.runner_version.strip().lstrip("v")
-        in provider.runner.qualified_versions
+        snapshot.runner_version.strip() in provider.runner.qualified_versions
     )
-    version_complete = contained and runner_parsed is not None
+    version_complete = contained and runner_parsed is not None and runner_qualified
     version_notes = []
     if (
         snapshot.runner_product == "gitea-runner"
@@ -165,6 +156,21 @@ def _review_version(
             "Runner >=13.0.0 removes implicit DOCKER_USERNAME/DOCKER_PASSWORD registry "
             "auth and the add-path/set-output/set-env workflow commands."
         )
+    if version_complete:
+        version_reason = (
+            "Version identification only; a newer runner version is not itself "
+            "asserted to be more secure." + reason_suffix
+        )
+    elif not contained and runner_parsed is not None and runner_qualified:
+        version_reason = (
+            "Runner version could not be assessed against the qualified matrix."
+            + reason_suffix
+        )
+    else:
+        version_reason = (
+            "Runner version could not be parsed or is outside the qualified list."
+            + reason_suffix
+        )
     return finding(
         "FG-RUNNER-VERSION",
         "Runner version provenance",
@@ -182,13 +188,7 @@ def _review_version(
         if version_complete
         else EvidenceState.INDETERMINATE,
         applicability="applicable" if version_complete else "undetermined",
-        reason=(
-            "Version identification only; a newer runner version is not itself "
-            "asserted to be more secure." + reason_suffix
-            if version_complete
-            else "Runner version could not be parsed or is outside the qualified "
-            "list." + reason_suffix
-        ),
+        reason=version_reason,
         references=(provider.runner.security_source,),
     )
 
@@ -201,7 +201,7 @@ def _review_execution(
 ) -> EvidenceFinding:
     exec_status = {
         "host": _severity_for(True, snapshot.workload_trust),
-        "lxc": _severity_for(True, snapshot.workload_trust)
+        "lxc": Status.FAIL
         if snapshot.workload_trust == "mixed-untrusted"
         else Status.INFO,
         "docker": Status.INFO,
@@ -366,13 +366,11 @@ def _review_docker(
     if host_mode and contained:
         docker_state = EvidenceState.INFORMATIONAL
         docker_app = "not_applicable"
-        docker_text = docker_msg
+        docker_text = "host label has no job containers to mount a Docker socket into."
     elif snapshot.docker_socket == "unknown":
         docker_state = EvidenceState.INDETERMINATE
         docker_app = "undetermined"
-        docker_text = docker_msg + (
-            reason_suffix if not contained or not host_mode else ""
-        )
+        docker_text = docker_msg + reason_suffix
     elif docker_applicable:
         docker_state = EvidenceState.ASSESSED
         docker_app = "applicable"
@@ -491,12 +489,14 @@ def _review_plugin(
         and runner_parsed >= _PLUGIN_MIN_VERSION
     )
     plugin_applicable = (
-        contained and plugin_supported and snapshot.plugin_usage != "unused"
+        contained
+        and plugin_supported
+        and snapshot.plugin_usage == "declared-experimental"
     )
     plugin_status = {
         "unused": Status.INFO,
         "declared-experimental": Status.WARN,
-        "unknown": Status.WARN,
+        "unknown": Status.INFO,
     }[snapshot.plugin_usage]
     if plugin_applicable:
         plugin_state = EvidenceState.ASSESSED
@@ -514,7 +514,10 @@ def _review_plugin(
         plugin_state = EvidenceState.INDETERMINATE
         plugin_app = "undetermined"
         plugin_reason = (
-            "Experimental plugin execution engine usage could not be assessed."
+            "Plugin execution engine usage is declared unknown; cannot assess "
+            "alpha plugin boundary." + reason_suffix
+            if snapshot.plugin_usage == "unknown" and contained and plugin_supported
+            else "Experimental plugin execution engine usage could not be assessed."
             + reason_suffix
         )
     else:

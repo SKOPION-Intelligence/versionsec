@@ -1,4 +1,6 @@
-# ForgeGuard 0.5.0rc1 - Multi-Forge Preview
+# [Historical] ForgeGuard 0.5.0rc1 - Multi-Forge Preview
+
+> **Historical note:** Preserved as the `0.5.0rc1` candidate scope record prior to the `0.7.0` VersionSec rename. See [CHANGELOG.md](../CHANGELOG.md) and [README.md](../README.md) for current releases.
 
 Candidate scope: Gitea and Forgejo provider implementations, finite version
 advisory catalogs, policy intent, profiles, closed offline configuration snapshots,

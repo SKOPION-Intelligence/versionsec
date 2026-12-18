@@ -432,8 +432,12 @@ class ForgeClient:
                 self.observations[path] = {"error": "budget_exhausted"}
                 return None
             if self._deny_private:
-                async with asyncio.timeout(min(remaining, self._timeout)):
-                    await _assert_public_target_async(self.base)
+                try:
+                    async with asyncio.timeout(min(remaining, self._timeout)):
+                        await _assert_public_target_async(self.base)
+                except TimeoutError:
+                    self.observations[path] = {"error": "transport"}
+                    return None
                 remaining = self._deadline - time.monotonic()
                 if remaining <= 0:
                     self.observations[path] = {"error": "budget_exhausted"}

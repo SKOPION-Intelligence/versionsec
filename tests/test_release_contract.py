@@ -129,13 +129,36 @@ def test_legacy_token_env_still_read_by_installed_script() -> None:
     """Environment compatibility is part of the contract, so exercise it out of process."""
     env = dict(os.environ)
     env.pop("VERSIONSEC_TOKEN", None)
-    env["FORGEGUARD_TOKEN"] = "unused-by-this-command"
+    env["FORGEGUARD_TOKEN"] = "legacy-compat-token-read-in-dry-run"
     result = subprocess.run(
-        [_script(CANONICAL), "--version"],
+        [
+            _script(CANONICAL),
+            "scan",
+            "--url",
+            "https://forge.example",
+            "--authorized",
+            "--product",
+            "gitea",
+            "--dry-run",
+        ],
         capture_output=True,
         text=True,
         env=env,
         check=False,
     )
-    assert result.returncode == 0
-    assert result.stdout.strip() == CANONICAL_VERSION_LINE
+    assert result.returncode == 0, result.stderr
+    plan = json.loads(result.stdout)
+    assert plan["authenticated_paths"] == ["/api/v1/version"]
+    assert "legacy-compat-token-read-in-dry-run" not in result.stdout
+    assert "legacy-compat-token-read-in-dry-run" not in result.stderr
+
+
+def test_forgeguard_module_entrypoint() -> None:
+    result = subprocess.run(
+        [sys.executable, "-m", "forgeguard", "--version"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().startswith(f"VersionSec {__version__}")

@@ -278,10 +278,16 @@ def test_handoff_passes_exactly_two_files(tmp_path):  # C-R01-07
 
 
 def test_handoff_prepare_only_zero_calls(tmp_path):  # C-R01-06
-    d = tmp_path / "dist"
-    _mk(d, ["forgeguard-0.5.0-py3-none-any.whl", "forgeguard-0.5.0.tar.gz"])
+    d = valid_inputs()
+    d["publish"] = "false"
+    decision = evaluate(d)
+    assert decision["prepared"] is True
+    assert decision["publish_allowed"] is False
+    dist_dir = tmp_path / "dist"
+    _mk(dist_dir, ["forgeguard-0.5.0-py3-none-any.whl", "forgeguard-0.5.0.tar.gz"])
     calls = []
-    # a prepare-only caller simply never invokes the handoff
+    if decision["publish_allowed"]:
+        promote_handoff(dist_dir, lambda payload: calls.extend(payload))
     assert calls == []
 
 

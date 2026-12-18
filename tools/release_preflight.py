@@ -466,11 +466,16 @@ def _collect_inputs():
             except json.JSONDecodeError:
                 manifest = {}
     # bind evidence files declared by the manifest, from the evidence dir
-    ev_dir = Path(os.environ.get("FG_EVIDENCE_DIR", ""))
+    raw_ev_dir = os.environ.get("FG_EVIDENCE_DIR", "").strip()
+    ev_dir = Path(raw_ev_dir).resolve() if raw_ev_dir else None
     evidence_present = {}
     for cat, entry in (manifest.get("evidence") or {}).items():
         rel = (entry or {}).get("path") if isinstance(entry, dict) else None
-        p = (ev_dir / rel) if (ev_dir and rel) else None
+        p = None
+        if ev_dir is not None and isinstance(rel, str) and rel.strip():
+            candidate = (ev_dir / rel).resolve()
+            if candidate.is_relative_to(ev_dir):
+                p = candidate
         if p and p.is_file():
             actual = _sha256(p)
             evidence_present[cat] = {

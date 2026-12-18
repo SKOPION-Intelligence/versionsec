@@ -29,13 +29,12 @@ truncation preserve incompleteness.
 
 Redirects are not followed. The validated base origin and legal subpath are
 preserved. Embedded credentials, queries, fragments, dot segments, backslashes
-and excessive nested encodings are refused. Loopback/private addresses remain
-valid for an operator's own instances.
+and excessive nested encodings are refused. Loopback and private addresses are blocked when `--deny-private` is passed (blocking loopback, RFC1918, link-local, metadata, 6to4, Teredo, NAT64, CGNAT, and reserved ranges with pinned IP connections), and remain valid without `--deny-private` only for authorized internal instances.
 
 HTTPS verifies certificates. `--ca-bundle` explicitly selects trust for a private
 CA; disabling verification is not supported. HTTP never transmits a token.
-Ambient proxy and CA environment variables are ignored through trust_env=false;
-proxy configuration is not supported by this preview.
+Ambient proxy and CA environment variables are ignored (`trust_env=False`);
+custom proxy configuration is not supported.
 
 Only the version request may authenticate, using VERSIONSEC_TOKEN preferably.
 The legacy token argument warns on stderr. Anonymous and authenticated clients

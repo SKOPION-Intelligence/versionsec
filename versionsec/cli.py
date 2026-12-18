@@ -23,25 +23,33 @@ from .output import prepare_outputs, render_outputs
 from .providers.registry import PROVIDERS
 from .runner_review import RunnerSnapshot
 from .runner_review import review as runner_review_fn
-from .safety import CONTROL_OR_BIDI_RE, TOKEN_RE
+from .safety import CONTROL_OR_BIDI_RE, TOKEN_RE, is_reparse_or_symlink
 from .urls import normalize_target_url
 from .version import __version__
 
 _SCAN_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+_EXIT_CODES_EPILOG = (
+    "Exit codes: 0 clean/dry-run | 2 refused/invalid input | "
+    "3 execution/output error | 4 incomplete/ungraded | 5 complete with WARN/FAIL."
+)
 
 app = typer.Typer(
     add_completion=False,
+    no_args_is_help=True,
     pretty_exceptions_show_locals=False,
-    help="VersionSec by SKOPION Intelligence. Bounded posture for one authorized forge.",
+    epilog=_EXIT_CODES_EPILOG,
+    help="VersionSec by SKOPION Intelligence. Read-only security posture review for one authorized Gitea or Forgejo instance.",
 )
 config_app = typer.Typer(
+    no_args_is_help=True,
     pretty_exceptions_show_locals=False,
-    help="Offline review of explicitly supplied anonymized snapshots.",
+    help="Offline review of explicitly supplied anonymized configuration snapshots.",
 )
 app.add_typer(config_app, name="config")
 runner_app = typer.Typer(
+    no_args_is_help=True,
     pretty_exceptions_show_locals=False,
-    help="Offline review of an explicitly supplied runner posture snapshot.",
+    help="Offline review of an explicitly supplied Actions runner posture snapshot.",
 )
 app.add_typer(runner_app, name="runner")
 
@@ -142,7 +150,7 @@ async def _run(
 def _read_safe_file(path: Path, max_bytes: int, label: str) -> bytes:
     """Read a non-symlink regular file up to max_bytes without following symlinks."""
     abs_path = path.absolute()
-    if any(p.is_symlink() for p in (path, abs_path, *abs_path.parents)):
+    if any(is_reparse_or_symlink(p) for p in (path, abs_path, *abs_path.parents)):
         raise ValueError(f"{label} must not traverse or be a symlink")
     flags = (
         os.O_RDONLY
@@ -192,11 +200,17 @@ def _finish(result, paths):
         raise typer.Exit(5)
 
 
-@app.command()
+@app.command(epilog=_EXIT_CODES_EPILOG)
 def scan(
     ctx: typer.Context,
     url: Annotated[str, typer.Option("--url", help="One authorized HTTP(S) base URL")],
-    authorized: Annotated[bool, typer.Option("--authorized/--no-authorized")] = False,
+    authorized: Annotated[
+        bool,
+        typer.Option(
+            "--authorized/--no-authorized",
+            help="Explicitly affirm written authorization before running checks",
+        ),
+    ] = False,
     product: Annotated[
         str | None,
         typer.Option(
@@ -211,7 +225,7 @@ def scan(
             # Deterministic precedence: canonical VERSIONSEC_TOKEN wins over the
             # retained legacy FORGEGUARD_TOKEN alias when both are set.
             envvar=["VERSIONSEC_TOKEN", "FORGEGUARD_TOKEN"],
-            help="Prefer VERSIONSEC_TOKEN (legacy FORGEGUARD_TOKEN still accepted); legacy argument may enter shell history",
+            help="Optional read-only API token (prefer VERSIONSEC_TOKEN env var; CLI flag may enter shell history)",
         ),
     ] = None,
     known_version: Annotated[
@@ -221,12 +235,30 @@ def scan(
             help="Trusted inventory version; does not identify product",
         ),
     ] = None,
-    scan_id: Annotated[str, typer.Option("--scan-id")] = "fg_local",
-    out: Annotated[Path | None, typer.Option("--out")] = None,
+    scan_id: Annotated[
+        str,
+        typer.Option(
+            "--scan-id",
+            help="Operator scan label recorded in metadata (1-64 chars: A-Za-z0-9._-)",
+        ),
+    ] = "fg_local",
+    out: Annotated[
+        Path | None,
+        typer.Option(
+            "--out",
+            help="Output path prefix; refuses overwrites and appends .json/.sarif extensions",
+        ),
+    ] = None,
     fmt: Annotated[
         str, typer.Option("--format", help="Comma list: md,json,sarif")
     ] = "md",
-    profile: Annotated[str, typer.Option("--profile")] = "standard",
+    profile: Annotated[
+        str,
+        typer.Option(
+            "--profile",
+            help="GET request budget profile: minimal (1), standard (5), or extended (6)",
+        ),
+    ] = "standard",
     policy: Annotated[
         str, typer.Option("--policy", help="public, private or unspecified")
     ] = "unspecified",
@@ -246,16 +278,14 @@ def scan(
 ):
     """Assess one instance with bounded GET-only requests."""
     if not authorized:
-        _refuse("pass --authorized to affirm authorization")
+        _refuse("pass --authorized to affirm authorization (use --dry-run to preview)")
     product = product.strip().lower() if product is not None else None
     if product is not None and product not in PROVIDERS:
         _refuse("accepts only '--product gitea' or '--product forgejo'")
-    if profile not in ("minimal", "standard", "extended") or policy not in (
-        "private",
-        "public",
-        "unspecified",
-    ):
-        _refuse("Unknown profile or policy")
+    if profile not in ("minimal", "standard", "extended"):
+        _refuse("Unknown --profile; choose minimal, standard, or extended")
+    if policy not in ("private", "public", "unspecified"):
+        _refuse("Unknown --policy; choose public, private, or unspecified")
     if token is not None:
         if not token.strip():
             _refuse("Token must not be empty or whitespace-only")
@@ -335,52 +365,92 @@ def scan(
     _finish(result, paths)
 
 
-@config_app.command("review")
+@config_app.command("review", epilog=_EXIT_CODES_EPILOG)
 def config_review(
-    snapshot: Annotated[Path, typer.Option("--snapshot")],
-    policy: Annotated[str, typer.Option("--policy")] = "unspecified",
+    snapshot: Annotated[
+        Path,
+        typer.Option(
+            "--snapshot",
+            help="Path to a secret-free forgeguard.config-snapshot.v1 JSON file",
+        ),
+    ],
+    policy: Annotated[
+        str,
+        typer.Option(
+            "--policy",
+            help="Intended exposure policy: public, private, or unspecified",
+        ),
+    ] = "unspecified",
     product: Annotated[
-        str | None, typer.Option("--product", help="Optional expected snapshot product")
+        str | None,
+        typer.Option(
+            "--product",
+            help="Optional expected product confirmation: gitea or forgejo",
+        ),
     ] = None,
-    out: Annotated[Path | None, typer.Option("--out")] = None,
-    fmt: Annotated[str, typer.Option("--format")] = "md",
+    out: Annotated[
+        Path | None,
+        typer.Option(
+            "--out",
+            help="Output path prefix; refuses overwrites and appends .json/.sarif extensions",
+        ),
+    ] = None,
+    fmt: Annotated[
+        str, typer.Option("--format", help="Comma list: md,json,sarif")
+    ] = "md",
 ):
     """Zero-network configuration review; no app.ini discovery or runtime claims."""
     product = product.strip().lower() if product is not None else None
-    if policy not in ("public", "private", "unspecified") or product not in (
-        None,
-        "gitea",
-        "forgejo",
-    ):
-        _refuse("Unknown policy or product")
+    if policy not in ("public", "private", "unspecified"):
+        _refuse("Unknown --policy; choose public, private, or unspecified")
+    if product not in (None, "gitea", "forgejo"):
+        _refuse("accepts only '--product gitea' or '--product forgejo'")
     try:
         paths = prepare_outputs(fmt, out, snapshot)
         raw = _read_safe_file(snapshot, 262144, "Snapshot")
+    except (ValueError, OSError) as exc:
+        _refuse(str(exc))
+    try:
         parsed = Snapshot.model_validate_json(raw)
         result = review(parsed, policy=policy, product=product)
-    except (ValueError, ValidationError, OSError):
+    except (ValueError, ValidationError):
         # Validation errors can contain rejected secret-bearing input.
-        _refuse("Invalid snapshot or output path; check the closed snapshot schema")
+        _refuse("Invalid snapshot; check the closed config-snapshot schema")
     _finish(result, paths)
 
 
-@runner_app.command("review")
+@runner_app.command("review", epilog=_EXIT_CODES_EPILOG)
 def runner_review(
-    snapshot: Annotated[Path, typer.Option("--snapshot")],
-    out: Annotated[Path | None, typer.Option("--out")] = None,
-    fmt: Annotated[str, typer.Option("--format")] = "md",
+    snapshot: Annotated[
+        Path,
+        typer.Option(
+            "--snapshot",
+            help="Path to a secret-free forgeguard.runner-snapshot.v1 JSON file",
+        ),
+    ],
+    out: Annotated[
+        Path | None,
+        typer.Option(
+            "--out",
+            help="Output path prefix; refuses overwrites and appends .json/.sarif extensions",
+        ),
+    ] = None,
+    fmt: Annotated[
+        str, typer.Option("--format", help="Comma list: md,json,sarif")
+    ] = "md",
 ):
     """Zero-network review of an operator-declared runner posture snapshot."""
     try:
         paths = prepare_outputs(fmt, out, snapshot)
         raw = _read_safe_file(snapshot, 262144, "Snapshot")
+    except (ValueError, OSError) as exc:
+        _refuse(str(exc))
+    try:
         parsed = RunnerSnapshot.model_validate_json(raw)
         result = runner_review_fn(parsed)
-    except (ValueError, ValidationError, OSError):
+    except (ValueError, ValidationError):
         # Validation errors can contain rejected secret-bearing input.
-        _refuse(
-            "Invalid snapshot or output path; check the closed runner-snapshot schema"
-        )
+        _refuse("Invalid snapshot; check the closed runner-snapshot schema")
     _finish(result, paths)
 
 
@@ -446,4 +516,4 @@ def main():
 
 
 if __name__ == "__main__":
-    app()
+    main()

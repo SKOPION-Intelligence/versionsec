@@ -1,3 +1,8 @@
+"""Legacy 0.2.2 check helpers retained solely for backward-compatibility tests.
+
+Only covers CVE-2026-27771; canonical posture assessment lives in versionsec.engine.
+"""
+
 from __future__ import annotations
 
 import re

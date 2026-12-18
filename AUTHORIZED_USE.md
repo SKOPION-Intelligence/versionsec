@@ -8,4 +8,4 @@ You must not use VersionSec for internet-wide discovery, third-party probing, or
 
 You must not modify VersionSec to request package blobs, manifests, or other protected artifacts from third-party systems.
 
-Do not treat VersionSec output as proof of compromise without independent verification. VersionSec v0.2 performs posture inference, not exploitation.
+VersionSec performs non-intrusive posture inference only; do not treat its output as proof of compromise without independent verification.

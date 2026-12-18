@@ -828,3 +828,95 @@ def test_audit_remediation_regressions(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(sys, "argv", [str(alias_bin)])
     assert invocation_name() == "forgeguard"  # compatibility alias check
     assert "forgeguard compatibility CLI" in version_line()
+
+
+def test_v076_bugfix_regressions(monkeypatch):
+    # 1. --deny-private DNS TimeoutError is recorded as transport error instead of crashing
+    async def slow_dns(_url):
+        raise TimeoutError("slow dns")
+
+    monkeypatch.setattr(
+        "versionsec.client._assert_public_target", lambda _url: ["93.184.216.34"]
+    )
+    monkeypatch.setattr("versionsec.client._assert_public_target_async", slow_dns)
+
+    async def exercise_dns_timeout():
+        c = ForgeClient("https://git.example.com", deny_private=True)
+        res = await c.get("/api/v1/version")
+        assert res is None
+        assert c.observations["/api/v1/version"] == {"error": "transport"}
+        await c.aclose()
+
+    asyncio.run(exercise_dns_timeout())
+
+    # 2. Target URL rejects ZWSP / BOM
+    for invisible in ("\u200b", "\ufeff"):
+        with pytest.raises(InvalidTargetURL):
+            normalize_target_url(f"https://git.example.com/team{invisible}")
+
+    # 3. Whitespace-padded Forgejo/Gitea markers normalize without false product conflict
+    ident = identify("forgejo", " 16.0.4+gitea-1.22.0 ", None)
+    assert ident.product_conflict is False
+    assert ident.normalized_version == "16.0.4"
+    ident_g = identify("gitea", "1.27.3+gitea ", None)
+    assert ident_g.product_conflict is False
+    assert ident_g.normalized_version == "1.27.3"
+
+    # 4. Runner review: unqualified version -> undetermined; host docker -> host reason;
+    # plugin_usage=unknown -> undetermined; leading 'v' consistent
+    base = RunnerSnapshot.model_validate_json(
+        Path("examples", "forgejo-runner-snapshot.json").read_bytes()
+    )
+    unqual = runner_review(
+        base.model_copy(update={"runner_version": "99.0.0"}), now=NOW
+    )
+    assert not unqual.score.assessed
+    by_u = {f.id: f for f in unqual.findings}
+    assert by_u["FG-RUNNER-VERSION"].applicability == "undetermined"
+
+    lead_v = runner_review(
+        base.model_copy(update={"runner_version": "v13.1.0"}), now=NOW
+    )
+    by_v = {f.id: f for f in lead_v.findings}
+    assert by_v["FG-RUNNER-VERSION"].observed["qualified"] is False
+    assert by_v["FG-RUNNER-VERSION"].applicability == "undetermined"
+
+    unk_plug = runner_review(
+        base.model_copy(update={"plugin_usage": "unknown"}), now=NOW
+    )
+    assert not unk_plug.score.assessed
+    by_p = {f.id: f for f in unk_plug.findings}
+    assert by_p["FG-RUNNER-PLUGIN"].applicability == "undetermined"
+    assert by_p["FG-RUNNER-PLUGIN"].evidence_state == EvidenceState.INDETERMINATE
+
+    host_dk = runner_review(
+        base.model_copy(
+            update={
+                "execution_engine": "host",
+                "docker_socket": "host-daemon-exposed-to-job",
+            }
+        ),
+        now=NOW,
+    )
+    by_h = {f.id: f for f in host_dk.findings}
+    assert "host label has no job containers" in by_h["FG-RUNNER-DOCKER"].reason
+
+    # 5. Markdown exporter leaves underscores in HTTPS References URLs intact
+    assert r"v1\_json.tmpl" not in render_markdown(host_dk)
+    gitea_snap = Snapshot.model_validate_json(
+        Path("examples", "gitea-snapshot.json").read_bytes()
+    )
+    cfg_md = render_markdown(
+        config_review(
+            gitea_snap.model_copy(update={"snapshot_at": NOW.isoformat()}),
+            now=NOW,
+        )
+    )
+    ref_lines = [
+        ln for ln in cfg_md.splitlines() if ln.startswith("References: https://")
+    ]
+    assert ref_lines
+    assert all(r"\_" not in ln for ln in ref_lines)
+    golden_md = Path("examples", "golden-complete.md").read_text(encoding="utf-8")
+    assert "templates/swagger/v1_json.tmpl" in golden_md
+    assert r"v1\_json.tmpl" not in golden_md

@@ -7,7 +7,8 @@
 - Install exact distributions in fresh environments outside the source tree.
 - Capture runtime/build/dev dependency inventories, audits and license metadata.
 - Generate the runtime SBOM, artifact hashes and commit/toolchain manifest.
-- Compare two clean builds; document byte/content differences.
+- Inspect wheel and sdist contents and metadata.
+- Report and compare artifact outputs across clean builds for reproducibility.
 - Review the final diff and secret checks. Push one branch and maintain one PR.
 - Candidate provenance must be generated and verified for exact CI artifacts.
   An implemented workflow alone is not verified attestation.
@@ -56,7 +57,7 @@ so it only needs a deploy.
 
 ## Things that have actually gone wrong
 
-Each of these cost a failed run or a silently wrong artefact. They are conditions
+Each of these cost a failed run or a silently wrong artifact. They are conditions
 of the current process, not future ideas.
 
 ### The candidate branch must be allowed before it is qualified
@@ -72,13 +73,13 @@ branch from minting a publishable candidate.
 
 ### Hash the manifest bytes the workflow actually writes
 
-`release.yml` materialises the manifest with `printf '%s' "$FG_MANIFEST_JSON"`,
+`release.yml` materializes the manifest with `printf '%s' "$FG_MANIFEST_JSON"`,
 which appends **no trailing newline**. `manifest_sha256` must be computed over
 exactly those bytes. A digest taken over a pretty-printed file that ends in `\n`
 fails `manifest_hash_verified`, and because later checks depend on it every gate
 reports `ok:false` at once, which reads like a much larger failure than it is.
 
-Do not reformat or re-serialise the JSON after computing its digest.
+Do not reformat or re-serialize the JSON after computing its digest.
 
 ### Checking publishers means checking for extra ones too
 

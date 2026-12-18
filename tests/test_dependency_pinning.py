@@ -117,6 +117,15 @@ def test_no_automation_installs_an_unverified_package():
             if "--require-hashes" in stripped or "--no-deps" in stripped:
                 continue
             offenders.append(f"{path.name}:{number}: {stripped}")
+    validator = (ROOT / "tools" / "validate_dist.py").read_text(encoding="utf-8")
+    if (
+        "--require-hashes" not in validator
+        or "--no-deps" not in validator
+        or "--no-index" not in validator
+    ):
+        offenders.append(
+            "validate_dist.py: pip install must enforce --require-hashes and --no-deps --no-index"
+        )
     assert not offenders, (
         "pip install without --require-hashes (index fetch) or --no-deps "
         f"(local artifact): {offenders}"

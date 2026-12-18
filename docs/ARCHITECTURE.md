@@ -37,16 +37,16 @@ output.prepare_outputs() + write_atomic() (mkstemp + fsync + os.link)
 1. **Authorization and URL canonicalization (`cli.py:scan`, `urls.py:normalize_target_url`)**
    - Fails closed with exit code `2` unless `--authorized` is explicitly passed.
    - Permits `http`/`https` schemes only; refuses whitespace, invalid ports, embedded credentials (`@` or userinfo), `?query`, `#fragment`, backslashes, and dot/matrix segments (`.`, `..`, `..;param`) across up to 8 `unquote()` decode layers (`InvalidTargetURL`). Preserves valid base subpaths without trailing slash.
-2. **Network destination and TLS boundary (`client.py:ForgeClient`, `_assert_public_target`)**
-   - `--deny-private` checks literal IPs (including IPv4-mapped IPv6) and resolves hostnames via `socket.getaddrinfo(..., SOCK_STREAM)` both in `__init__` and prior to every `get()` call (DNS-rebinding mitigation), rejecting private, loopback, link-local, multicast, reserved, unspecified, site-local, non-global, or `%`-scoped addresses.
+2. **Network destination and TLS boundary (`client.py:ForgeClient`, `_assert_public_target_async`, `_PinnedPublicBackend`)**
+   - `--deny-private` checks literal IPs and resolves hostnames via `socket.getaddrinfo(..., SOCK_STREAM)` under the `asyncio.timeout` budget in `_assert_public_target_async` and inside `_PinnedPublicBackend.connect_tcp`, connecting TCP directly to validated public IPs (mitigating DNS rebinding). Dual-layer checks reject loopback, RFC1918, link-local, multicast, reserved, unspecified, site-local, non-global, `%`-scoped, and `_SPECIAL_DENY_NETS` ranges (CGNAT, benchmarking, SIIT, NAT64, Teredo, 6to4).
    - `httpx.AsyncClient(..., trust_env=False)` blocks ambient proxy (`HTTP_PROXY`/`HTTPS_PROXY`) and ambient CA (`SSL_CERT_FILE`) environment injection.
    - Certificate verification cannot be disabled (`verify=False` raises `ValueError`); `--ca-bundle` requires a non-symlink regular file `<= 1 MiB` loaded via `ssl.create_default_context(cadata=...)`.
 3. **Finite allowlist and profile scope (`safety.py:SAFE_GET_PATHS`, `providers/base.py`)**
    - `ForgeClient.get()` refuses every path outside `SAFE_GET_PATHS`: `{"/api/v1/version", "/v2/", "/", "/api/v1/repos/search?limit=1", "/explore/repos", "/api/v1/users/search?limit=1"}`.
    - Method is strictly `GET`; `follow_redirects=False` disables redirects; retries are disabled.
-   - Profiles slice scope cleanly within the allowlist (`minimal=1`, `standard=5`, `extended=6`) under hard ceiling `request_budget <= 12`. Providers cannot instantiate clients or run subprocesses.
+   - Profiles slice scope within the allowlist (`minimal=1`, `standard=5`, `extended=6`) under hard ceiling `request_budget <= 12`. Providers cannot instantiate clients or run subprocesses.
 4. **Credential and session isolation (`cli.py:scan`, `client.py:ForgeClient`)**
-   - Token precedence prefers `VERSIONSEC_TOKEN` env var over `--token` / `FORGEGUARD_TOKEN` and rejects ASCII control characters; `self.has_token` requires `scheme == "https"` (HTTP drops tokens with stderr warning).
+   - Token precedence prefers explicit `--token` over `VERSIONSEC_TOKEN` and `FORGEGUARD_TOKEN` environment variables (Typer `envvar=["VERSIONSEC_TOKEN", "FORGEGUARD_TOKEN"]` resolves `VERSIONSEC_TOKEN` before `FORGEGUARD_TOKEN`) and rejects ASCII control characters; `self.has_token` requires `scheme == "https"` (HTTP drops tokens with stderr warning).
    - Separate `_anon` and `_auth` clients ensure only `/api/v1/version` may authenticate; cookies are cleared before requests and in `finally:`. Any `/api/v1/version` body echoing `self._token` is rejected (`invalid_version`).
 5. **Transport budgets and minimization (`client.py:ForgeClient.get`)**
    - One `asyncio.Lock` serializes all HTTP reads (`timeout <= 10s`, `total_timeout <= 60s`, streaming chunk limit `body_limit <= 262,144` bytes after decompression).
@@ -55,7 +55,7 @@ output.prepare_outputs() + write_atomic() (mkstemp + fsync + os.link)
 ## Offline Config and Runner Snapshot Boundary
 
 - **Zero network (`config_review.py`, `runner_review.py`)**: Never instantiates `ForgeClient` (`request_count = 0`), sets `scope = "operator-snapshot"`, `product_confirmed = False`, `product_source = "operator-declared"`, and never opens `app.ini`, `.runner`, databases, or private keys.
-- **Filesystem safety (`cli._read_safe_file`)**: Rejects symlinks on target and parent directories, opens with `os.O_RDONLY | O_NOFOLLOW`, validates `stat.S_ISREG`, and bounds reads (`256 KiB` snapshots, `1 MiB` CA bundles).
+- **Filesystem safety (`cli._read_safe_file`)**: Rejects symlinks and Windows reparse points on targets and parent directories (`safety.is_reparse_or_symlink`), opens POSIX descriptors with `os.O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC`, validates `stat.S_ISREG`, and bounds reads (`256 KiB` snapshots, `1 MiB` CA bundles).
 - **Strict schemas**: `Snapshot` (`forgeguard.config-snapshot.v1`) and `RunnerSnapshot` (`forgeguard.runner-snapshot.v1`) enforce Pydantic `ConfigDict(extra="forbid", strict=True)` and alias regex `^[a-zA-Z0-9_-]{1,64}$`. Raw validation errors are suppressed from CLI output to avoid leaking secret values from malformed inputs.
 - **Freshness and runner semantics**: Both offline commands require timezone-aware `snapshot_at` within `0 <= age <= 30 days`. Host-engine runner snapshots emit `INFORMATIONAL` / `not_applicable` on container-only controls; `FG-RUNNER-PLUGIN` applies only to Forgejo Runner `>= 13.1.0` when enabled.
 - **Atomic safe writes (`output.py`, `report.py`)**: Refuses existing target files, symlinks, missing parent directories, and duplicate outputs; writes via `mkstemp` + `fsync` + `os.link`. `_markdown_text()` neutralizes Markdown metacharacters, HTML characters, and Unicode control/bidirectional formatting (`Cc`, `Cf`, `Zl`, `Zp`).

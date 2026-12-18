@@ -53,7 +53,11 @@ def config_snapshots(draw):
     return Snapshot(
         schema_id="forgeguard.config-snapshot.v1",
         product=product,
-        version=draw(st.sampled_from(["1.26.4", "1.25.0", "9.9.9", "not-a-version"])),
+        version=draw(
+            st.sampled_from(
+                ["1.26.4", "15.0.8", "16.0.4", "1.25.0", "9.9.9", "not-a-version"]
+            )
+        ),
         instance_alias=draw(ALIASES),
         snapshot_at=draw(moments()),
         provenance=draw(PROVENANCE),
@@ -68,10 +72,12 @@ def runner_snapshots(draw):
     return RunnerSnapshot(
         schema_id="forgeguard.runner-snapshot.v1",
         product=product,
-        server_version=draw(st.sampled_from(["1.26.4", "1.25.0", "9.9.9"])),
+        server_version=draw(
+            st.sampled_from(["1.26.4", "15.0.8", "16.0.4", "1.25.0", "9.9.9"])
+        ),
         runner_product=f"{product}-runner",
         runner_version=draw(
-            st.sampled_from(["3.0.0", "13.1.0", "0.1.0", "not-a-version"])
+            st.sampled_from(["3.4.2", "3.0.0", "13.1.0", "0.1.0", "not-a-version"])
         ),
         instance_alias=draw(ALIASES),
         runner_alias=draw(ALIASES),

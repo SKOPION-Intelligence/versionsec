@@ -9,6 +9,8 @@
   Metadata-only compatibility package pinning <code>versionsec==0.7.5</code> with zero duplicated modules.
 </p>
 
+VersionSec checks self-hosted Gitea or Forgejo servers, `app.ini` configs, and CI runner setups for known version vulnerabilities and risky defaults without touching your source code or server state.
+
 ---
 
 ## Install

@@ -1,6 +1,6 @@
 # Migrating to the 0.5 preview
 
-The candidate is 0.5.0rc1. Nothing in this change publishes a release.
+> **[Historical note]:** This document preserves the `0.5.0rc1` candidate transition notes. For current `0.7.x` usage, installation, and ForgeGuard migration, see [MIGRATION.md](../MIGRATION.md) and [USAGE.md](USAGE.md).
 
 The CLI now produces `forgeguard.assessment.v1`. Its packaged JSON Schema is
 `versionsec/schemas/assessment-v1.json`. Historical v0.3 examples remain clearly

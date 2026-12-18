@@ -1,7 +1,7 @@
 # Migration: ForgeGuard -> VersionSec
 
 **VersionSec was formerly ForgeGuard.** The product, the maintainer
-(SKOPION Intelligence), the licence (Apache-2.0) and the scope are unchanged.
+(SKOPION Intelligence), the license (Apache-2.0) and the scope are unchanged.
 Only the name changed, starting with release 0.7.0.
 
 ## What changed
@@ -41,18 +41,18 @@ Recommended - switch to the canonical distribution:
 
 ```bash
 python -m pip uninstall -y forgeguard
-python -m pip install versionsec==0.7.1
+python -m pip install versionsec==0.7.5
 versionsec --help
 ```
 
 No-code-change path - keep installing `forgeguard`:
 
 ```bash
-python -m pip install forgeguard==0.7.1
+python -m pip install forgeguard==0.7.5
 forgeguard --help
 ```
 
-`forgeguard==0.7.1` is a thin compatibility bridge: it depends on `versionsec==0.7.1` and
+`forgeguard==0.7.5` is a thin compatibility bridge: it depends on `versionsec==0.7.5` and
 contains no implementation of its own, so the two can never drift apart.
 
 ## Compatibility guarantees from 0.7.0 onward

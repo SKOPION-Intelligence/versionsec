@@ -4,7 +4,7 @@ VersionSec invites self-hosted Gitea and Forgejo operators in **universities, re
 
 ## Qualified Scope
 
-- **Live HTTP(S) scans (`scan`):** Gitea `1.26.4`, `1.27.3` and Forgejo `15.0.8`, `16.0.4`. Non-qualified or vendor-patched versions are safely reported as `INDETERMINATE` (`N/A`) rather than guessed.
+- **Live HTTP(S) scans (`scan`):** Gitea `1.26.4`, `1.27.3` and Forgejo `15.0.8`, `16.0.4`. Non-qualified or vendor-patched versions are reported as `INDETERMINATE` (`N/A`) rather than guessed.
 - **Offline posture reviews (`config review`, `runner review`):** Gitea Runner `3.4.2`, Forgejo Runner `13.0.0` / `13.1.0`, and closed 7-key server `app.ini` subsets (`forgeguard.config-snapshot.v1`, `forgeguard.runner-snapshot.v1`).
 
 Read [AUTHORIZED_USE.md](../AUTHORIZED_USE.md) and [SECURITY_MODEL.md](SECURITY_MODEL.md) before scanning any host. Operate strictly against systems you own or have explicit authorization to assess.
@@ -23,7 +23,7 @@ Read [AUTHORIZED_USE.md](../AUTHORIZED_USE.md) and [SECURITY_MODEL.md](SECURITY_
    ```bash
    versionsec scan --url https://git.example.org --authorized --product <gitea|forgejo> --profile standard --policy <public|private> --dry-run
    ```
-3. **Bounded live posture self-check (`<= 5–6` serial GETs, no retries or redirects):**
+3. **Bounded live posture self-check (`<= 5-6` serial GETs, no retries or redirects):**
    ```bash
    versionsec scan --url https://git.example.org --authorized --product <gitea|forgejo> --profile standard --policy <public|private> --format md,json,sarif --out reports/pilot-scan.md
    ```
@@ -35,7 +35,7 @@ Read [AUTHORIZED_USE.md](../AUTHORIZED_USE.md) and [SECURITY_MODEL.md](SECURITY_
    versionsec config review --snapshot anonymized-config.json --policy private --format md,json,sarif --out reports/pilot-config.md
    versionsec runner review --snapshot anonymized-runner.json --format md,json,sarif --out reports/pilot-runner.md
    ```
-   Start from the synthetic `golden-*` templates under `examples/`.
+   Start from the synthetic snapshot templates in `examples/`: `gitea-snapshot.json`, `forgejo-snapshot.json`, `gitea-runner-snapshot.json`, and `forgejo-runner-snapshot.json`.
 
 ## Contributing Anonymized Pilot Feedback
 

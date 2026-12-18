@@ -17,7 +17,7 @@ Each advisory catalog record binds to the exact single-record retrieval, not a c
 
 Gitea config includes [security] TWO_FACTOR_AUTH and [repository] FORCE_PRIVATE/DEFAULT_PRIVATE. Forgejo v15/v16 independently includes [security] GLOBAL_TWO_FACTOR_REQUIREMENT. service registration/sign-in keys are mapped separately from repository keys.
 
-Gitea advisory records retain upstream GHSA severity and affected/fixed metadata (GHSA-8qw8-rq86-9pc2 high; GHSA-rcr6-4jqh-j84m critical / CVE-2026-60004, CISA KEV; GHSA-frpv-2xgv-wxpq medium). The GHSA-rcr6 record has explicit affected range 1.17.0–1.27.0 and fixed 1.27.1; the GHSA-frpv record has explicit affected range 1.26.0–1.27.2 and fixed 1.27.3. Fixed extrapolation stops at 1.27.3. Forgejo release notes establish exact fixes at 15.0.8 and 16.0.4, not an affected introduction boundary; other versions are undetermined.
+Gitea advisory records retain upstream GHSA severity and affected/fixed metadata (GHSA-8qw8-rq86-9pc2 high; GHSA-rcr6-4jqh-j84m critical / CVE-2026-60004, CISA KEV; GHSA-frpv-2xgv-wxpq medium). The GHSA-rcr6 record has explicit affected range 1.17.0-1.27.0 and fixed 1.27.1; the GHSA-frpv record has explicit affected range 1.26.0-1.27.2 and fixed 1.27.3. Fixed extrapolation stops at 1.27.3. Forgejo release notes establish exact fixes at 15.0.8 and 16.0.4, not an affected introduction boundary; other versions are undetermined.
 
 The unchanged OASIS schema and complete copyright notice are included under versionsec/schemas. Its SHA-256 is checked by tests. The project remains Apache-2.0; the OASIS schema retains its own notice.
 

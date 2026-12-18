@@ -7,8 +7,9 @@ What changes, and why it is needed.
 Run these locally before opening the pull request; CI runs the same commands.
 
 - [ ] `ruff check .` and `ruff format --check .`
+- [ ] `python -m mypy versionsec forgeguard`
 - [ ] `python -m compileall versionsec`
-- [ ] `python -m pytest -q --cov=versionsec --cov-fail-under=91.28`
+- [ ] `python -m pytest -q --cov=versionsec --cov-branch --cov-fail-under=91.28`
 - [ ] `python -m pip check`
 
 ## Tests

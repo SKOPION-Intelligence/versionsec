@@ -2,7 +2,31 @@ import json
 
 from ..report import _markdown_text
 from ..report import render_markdown as legacy_markdown
+from ..safety import CONTROL_OR_BIDI_RE
 from .json import report_data
+
+
+def _safe_references(references) -> str:
+    """Render reference URLs cleanly without breaking underscores in HTTP links."""
+    out: list[str] = []
+    for ref in references:
+        clean = CONTROL_OR_BIDI_RE.sub("", str(ref)).strip()
+        if clean.startswith(("https://", "http://")):
+            for ch, enc in (
+                ("\\", "%5C"),
+                ("<", "%3C"),
+                (">", "%3E"),
+                ("[", "%5B"),
+                ("]", "%5D"),
+                ("`", "%60"),
+                ("*", "%2A"),
+                (" ", "%20"),
+            ):
+                clean = clean.replace(ch, enc)
+            out.append(clean)
+        else:
+            out.append(_markdown_text(clean))
+    return ", ".join(out)
 
 
 def render_markdown(result):
@@ -45,7 +69,7 @@ def render_markdown(result):
                 f"Expected: {esc(f.expected)}",
                 f"Reason: {esc(f.reason)}",
                 f"Action: {esc(f.remediation)}",
-                f"References: {esc(', '.join(f.references))}",
+                f"References: {_safe_references(f.references)}",
                 "",
             ]
         )

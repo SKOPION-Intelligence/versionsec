@@ -2,22 +2,17 @@ from __future__ import annotations
 
 from urllib.parse import unquote, urlsplit, urlunsplit
 
+from .safety import CONTROL_OR_BIDI_RE
+
 
 class InvalidTargetURL(ValueError):
     """Raised when a target URL could leak credentials or exceed safe scope."""
 
 
 def _has_forbidden_char(text: str) -> bool:
-    for ch in text:
-        cp = ord(ch)
-        if (
-            cp < 0x21
-            or 0x7F <= cp <= 0x9F
-            or 0x202A <= cp <= 0x202E
-            or 0x2066 <= cp <= 0x2069
-        ):
-            return True
-    return False
+    if CONTROL_OR_BIDI_RE.search(text):
+        return True
+    return any(ord(ch) < 0x21 for ch in text)
 
 
 def normalize_target_url(value: str) -> str:

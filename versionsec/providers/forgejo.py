@@ -25,7 +25,8 @@ class ForgejoProvider(ProviderBase):
 
     def normalize_version(self, raw: str | None) -> tuple[int, int, int] | None:
         # v15/v16 Makefile explicitly appends this Gitea compatibility marker.
-        if raw and raw.endswith("+gitea-1.22.0"):
-            parsed = release_version(raw)
+        cleaned = raw.strip() if isinstance(raw, str) else raw
+        if cleaned and cleaned.endswith("+gitea-1.22.0"):
+            parsed = release_version(cleaned)
             return parsed if parsed and parsed[0] in (15, 16) else None
-        return super().normalize_version(raw)
+        return super().normalize_version(cleaned)
