@@ -24,12 +24,12 @@ certification and not an audit.
 | Field | Value |
 |---|---|
 | Score | **8.3 / 10** |
-| Measured | 2026-12-07T11:55:41Z |
-| Commit | `0ad4c7ff3e51f37152314896ae56a7c8d9927d30` |
-| Tool | Scorecard v5.6.0 (`61e84743356275f6ffca23b1b2f2cb945e19eb96`) |
+| Measured | 2026-12-18T09:18:49Z |
+| Commit | `79ad18076076e25920fb0f3d69cb7ede285e5fa9` |
+| Tool | Scorecard v5.7.0 (`d7552fb3cdc05e9f6426177d3328887304fce554`) |
 | Source | [api.scorecard.dev](https://api.scorecard.dev/projects/github.com/SKOPION-Intelligence/versionsec) · [viewer](https://scorecard.dev/viewer/?uri=github.com/SKOPION-Intelligence/versionsec) |
 
-Published by the official OpenSSF Scorecard API after workflow run 47814860255 succeeded on `0ad4c7ff` (post-`v0.7.4` docs sync).
+Published by the official OpenSSF Scorecard API after workflow run 50264903334 succeeded on `79ad1807` (`v0.7.5` release commit on `main`).
 
 **Earlier measurements, kept for history:**
 
@@ -44,6 +44,7 @@ Published by the official OpenSSF Scorecard API after workflow run 47814860255 s
 | 8.2 | 2026-12-07T10:00:53Z | `ae5d4acf` | post-PR #83 hardening baseline (`Pinned-Dependencies: 9`) |
 | 8.2 | 2026-12-07T11:13:28Z | `c6016baf` | `v0.7.4` release commit (`Signed-Releases: 1`, `CII-Best-Practices: 5`, `Pinned-Dependencies: 9`) |
 | 8.3 | 2026-12-07T11:55:41Z | `0ad4c7ff` | post-PR #92 docs sync; both `v0.7.3` and `v0.7.4` `.sigstore.json` assets scored (`Signed-Releases: 3`) |
+| 8.3 | 2026-12-18T09:18:49Z | `79ad1807` | `v0.7.5` release commit; blocking `mypy` CI gate, universal lockfiles, `v0.7.5` `.sigstore.json` assets scored (`Signed-Releases: 3`) |
 
 The 7.3 → 7.9 movement came from two specific changes, not from tuning: `Fuzzing`
 went 0 → 10 when a real ClusterFuzzLite integration landed, and
@@ -59,9 +60,9 @@ These are reported as measured. None of them is removed from this page.
 | Check | Score | What it actually means here |
 |---|---|---|
 | Branch-Protection | -1 | Not a finding. The analysis token could not read the protection settings. Verified directly: `main` requires 5 status checks with strict mode, blocks force pushes and deletions, requires conversation resolution, and **enforces the rules on administrators**. |
-| Code-Review | 0 | Accurate. 0 of 16 changesets carried an approving review. This is a single-maintainer project with no second human reviewer; PRs and green CI are not a substitute, and no reviewer is going to be invented to raise the number. |
-| Contributors | 3 | Accurate. Scorecard v5.6.0 detects 1 contributing organization (single human contributor plus Dependabot), so organizational diversity remains limited. |
-| Signed-Releases | 3 | `0ad4c7ff` scores detached `.sigstore.json` bundles on both `v0.7.3` and `v0.7.4` (`gh attestation verify` passes); earlier PyPI releases (`0.7.2`–`0.5.0`) retain PEP 740 / CI provenance, `0.2.0`–`0.2.2` are tag-only, and git release tags remain annotated and unsigned. |
+| Code-Review | 0 | Accurate. 0 of 23 changesets carried an approving review. This is a single-maintainer project with no second human reviewer; PRs and green CI are not a substitute, and no reviewer is going to be invented to raise the number. |
+| Contributors | 0 | Accurate. Scorecard v5.7.0 detects 0 contributing companies or organizations for a single independent human maintainer, so organizational diversity remains limited. |
+| Signed-Releases | 3 | `79ad1807` scores detached `.sigstore.json` bundles across the recent signed releases `v0.7.3`, `v0.7.4`, and `v0.7.5` (`gh attestation verify` passes); earlier PyPI releases (`0.7.2`–`0.5.0`) retain PEP 740 / CI provenance, `0.2.0`–`0.2.2` are tag-only, and git release tags remain annotated and unsigned. |
 | CII-Best-Practices | 5 | Accurate for Passing badge (`100%`, `#14605`); OpenSSF Silver/Gold completion (`7`/`10`) remains in progress. |
 | Pinned-Dependencies | 9 | Accurate, and the remainder is a detection limit. Every third-party Action is pinned by commit SHA, every index install runs under `--require-hashes`, and the fuzzing base image is pinned by digest. The one remaining deduction is `pip3 install --no-deps .` in the fuzzing build, which installs the checked-out source rather than a downloaded artifact; there is nothing to hash. |
 
@@ -92,8 +93,8 @@ What exists, and what it proves:
 - Each published wheel and sdist carries a Sigstore attestation produced by this
   repository's own CI. Verify with
   `gh attestation verify <file> --repo SKOPION-Intelligence/versionsec`.
-- Detached `.sigstore.json` bundles for `v0.7.4` (`versionsec-0.7.4-py3-none-any.whl.sigstore.json` and `versionsec-0.7.4.tar.gz.sigstore.json`, GitHub attestation `#77450980`) and `v0.7.3` (`#77220424`) are attached directly as GitHub Release assets and verified locally via `gh attestation verify <file> --bundle <file>.sigstore.json --repo SKOPION-Intelligence/versionsec`.
-- See also [ARCHITECTURE.md](ARCHITECTURE.md), [ASSURANCE_CASE.md](ASSURANCE_CASE.md), and [PILOTS.md](PILOTS.md).
+- Detached `.sigstore.json` bundles for `v0.7.5` (`versionsec-0.7.5-py3-none-any.whl.sigstore.json` and `versionsec-0.7.5.tar.gz.sigstore.json`, GitHub attestation `#83363358`), `v0.7.4` (`#77450980`), and `v0.7.3` (`#77220424`) are attached directly as GitHub Release assets and verified locally via `gh attestation verify <file> --bundle <file>.sigstore.json --repo SKOPION-Intelligence/versionsec`.
+- See also [ROADMAP.md](../ROADMAP.md), [ARCHITECTURE.md](ARCHITECTURE.md), [ASSURANCE_CASE.md](ASSURANCE_CASE.md), and [PILOTS.md](PILOTS.md).
 - PyPI records PEP 740 provenance naming the Trusted Publisher that uploaded each
   file: `release.yml` for `versionsec`, `release-bridge.yml` for the `forgeguard`
   compatibility bridge.
