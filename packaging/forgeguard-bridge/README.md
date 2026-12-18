@@ -1,37 +1,51 @@
-# ForgeGuard is now VersionSec
+<p align="center">
+  <img src="https://raw.githubusercontent.com/SKOPION-Intelligence/versionsec/main/assets/versionsec_logo_300.png" width="96" alt="VersionSec" />
+</p>
 
-This distribution is a **compatibility bridge**. It contains no code of its own: it simply
-installs [`versionsec`](https://pypi.org/project/versionsec/) at the matching version.
+<h1 align="center">ForgeGuard Compatibility Bridge</h1>
+
+<p align="center">
+  <strong>ForgeGuard is now <a href="https://pypi.org/project/versionsec/">VersionSec</a>.</strong><br />
+  Metadata-only compatibility package pinning <code>versionsec==0.7.5</code> with zero duplicated modules.
+</p>
+
+---
+
+## Install
+
+Prefer installing the canonical package directly:
+
+```bash
+python -m pip install versionsec==0.7.5
+versionsec --help
+```
+
+Existing automation that depends on `forgeguard` resolves to the exact same implementation:
 
 ```bash
 python -m pip install forgeguard==0.7.5   # installs versionsec==0.7.5
-forgeguard --help                          # still works
+forgeguard --help                          # compatibility CLI entrypoint
 ```
 
-After installation both of these work and resolve to the same implementation:
+Both imports resolve to identical module objects:
 
 ```python
 import forgeguard
 import versionsec
 ```
 
-## Please switch to the canonical name
+## Compatibility Guarantees
 
-```bash
-python -m pip install versionsec
-versionsec --help
-```
+- **Zero drift:** `forgeguard` contains only distribution metadata pinning `versionsec==0.7.5`.
+- **Unchanged report contracts:** All `FG-*` finding identifiers, CLI flags, `FORGEGUARD_TOKEN` fallback, and schema IDs (`forgeguard.assessment.v1`, `forgeguard.config-snapshot.v1`, `forgeguard.runner-snapshot.v1`) remain preserved so existing CI pipelines continue working without edits.
+- **Standalone & read-only:** Runs locally under `Apache-2.0` against one authorized self-hosted Gitea or Forgejo instance (`scan`) or offline anonymized snapshots (`config review`, `runner review`) with Markdown, JSON, and SARIF 2.1.0 outputs.
 
-## What this is
+## Links
 
-VersionSec provides read-only security posture review for explicitly authorized self-hosted
-Gitea or Forgejo instances, including offline configuration review and offline runner
-review, with Markdown, JSON and SARIF 2.1.0 output.
+- **Canonical package:** [pypi.org/project/versionsec](https://pypi.org/project/versionsec/)
+- **Source & documentation:** [github.com/SKOPION-Intelligence/versionsec](https://github.com/SKOPION-Intelligence/versionsec)
+- **Website:** [versionsec.com](https://versionsec.com)
+- **Migration guide:** [MIGRATION.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/MIGRATION.md)
+- **License:** [Apache-2.0](https://github.com/SKOPION-Intelligence/versionsec/blob/main/LICENSE)
 
-Releases up to and including ForgeGuard 0.6.0 remain published under the `forgeguard` name
-and are unchanged. Stable `FG-*` finding identifiers and the machine-readable report schema
-identifiers are unchanged, so existing report pipelines keep working.
-
-See the [migration guide](https://github.com/SKOPION-Intelligence/versionsec/blob/main/MIGRATION.md).
-
-Apache-2.0. SKOPION Intelligence
+Maintained by SKOPION Intelligence.
