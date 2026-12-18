@@ -105,7 +105,7 @@ jobs:
               sys.exit(f"unexpected dependency set: {requires}")
           print("bridge verified:", msg.get("Name"), msg.get("Version"), requires)
           print("wheel contents:", names)
-          allowed_files = {"PKG-INFO", "pyproject.toml", "LICENSE", "README.md", "setup.py"}
+          allowed_files = {"PKG-INFO", "pyproject.toml", "LICENSE", "README.md", "setup.cfg", "setup.py"}
           with tarfile.open(sdists[0], "r:gz") as tf:
               members = tf.getmembers()
               pkg_info_path = f"forgeguard-{want}/PKG-INFO"
