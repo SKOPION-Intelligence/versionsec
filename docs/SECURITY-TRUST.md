@@ -23,13 +23,13 @@ certification and not an audit.
 
 | Field | Value |
 |---|---|
-| Score | **8.3 / 10** |
-| Measured | 2026-12-18T11:31:10Z |
-| Commit | `9f32af8f89b97bb6a7c39d60ff24b6e4a0582587` |
+| Score | **8.5 / 10** |
+| Measured | 2026-12-18T11:52:33Z |
+| Commit | `87ab9d6b55a1d6ffa4326df07a87ed0d246d335d` |
 | Tool | Scorecard v5.7.0 (`d7552fb3cdc05e9f6426177d3328887304fce554`) |
 | Source | [api.scorecard.dev](https://api.scorecard.dev/projects/github.com/SKOPION-Intelligence/versionsec) · [viewer](https://scorecard.dev/viewer/?uri=github.com/SKOPION-Intelligence/versionsec) |
 
-Published by the official OpenSSF Scorecard API after workflow run 50286237808 succeeded on `9f32af8f` (`v0.7.6` release commit on `main`).
+Published by the official OpenSSF Scorecard API after workflow run 50289579109 succeeded on `87ab9d6b` (post-PR #104 sync on `main`).
 
 ## Measurement history
 
@@ -46,6 +46,7 @@ Published by the official OpenSSF Scorecard API after workflow run 50286237808 s
 | 8.3 | 2026-12-07T11:55:41Z | `0ad4c7ff` | post-PR #92 docs sync; both `v0.7.3` and `v0.7.4` `.sigstore.json` assets scored (`Signed-Releases: 3`) |
 | 8.3 | 2026-12-18T09:18:49Z | `79ad1807` | `v0.7.5` release commit; blocking `mypy` CI gate, universal lockfiles, `v0.7.5` `.sigstore.json` assets scored (`Signed-Releases: 3`) |
 | 8.3 | 2026-12-18T11:31:10Z | `9f32af8f` | `v0.7.6` release commit; runtime/CLI/runner hardening, packaging checks, and docs UX updates |
+| 8.5 | 2026-12-18T11:52:33Z | `87ab9d6b` | post-PR #104 sync; 4 of last 5 releases (`v0.7.3`-`v0.7.6`) scored with detached `.sigstore.json` bundles (`Signed-Releases: 6`) |
 
 The 7.3 -> 7.9 movement came from two specific changes, not from tuning: `Fuzzing`
 went 0 -> 10 when a real ClusterFuzzLite integration landed, and
@@ -61,9 +62,9 @@ These are reported as measured. None of them is removed from this page.
 | Check | Score | What it actually means here |
 |---|---|---|
 | Branch-Protection | -1 | Not a finding. The analysis token could not read the protection settings. Verified directly: `main` requires 5 status checks with strict mode, blocks force pushes and deletions, requires conversation resolution, and **enforces the rules on administrators**. |
-| Code-Review | 0 | Accurate. 0 of 23 changesets carried an approving review. This is a single-maintainer project with no second human reviewer; PRs and green CI are not a substitute, and no reviewer is going to be invented to raise the number. |
+| Code-Review | 0 | Accurate. 0 of 25 changesets carried an approving review. This is a single-maintainer project with no second human reviewer; PRs and green CI are not a substitute, and no reviewer is going to be invented to raise the number. |
 | Contributors | 0 | Accurate. Scorecard v5.7.0 detects 0 contributing companies or organizations for a single independent human maintainer, so organizational diversity remains limited. |
-| Signed-Releases | 3 | Scores detached `.sigstore.json` bundles across the recent signed releases `v0.7.3`, `v0.7.4`, `v0.7.5`, and `v0.7.6` (`gh attestation verify` passes); earlier PyPI releases (`0.7.2`-`0.5.0`) retain PEP 740 / CI provenance, `0.2.0`-`0.2.2` are tag-only, and git release tags remain annotated and unsigned. |
+| Signed-Releases | 6 | Scores detached `.sigstore.json` bundles across 4 of the last 5 releases (`v0.7.3`, `v0.7.4`, `v0.7.5`, and `v0.7.6`, `gh attestation verify` passes); earlier PyPI releases (`0.7.2`-`0.5.0`) retain PEP 740 / CI provenance, `0.2.0`-`0.2.2` are tag-only, and git release tags remain annotated and unsigned. |
 | CII-Best-Practices | 5 | Accurate for Passing badge (`100%`, `#14605`); OpenSSF Silver/Gold completion (`7`/`10`) remains in progress. |
 | Pinned-Dependencies | 9 | Accurate, and the remainder is a detection limit. Every third-party Action is pinned by commit SHA, every index install runs under `--require-hashes`, and the fuzzing base image is pinned by digest. The one remaining deduction is `pip3 install --no-deps .` in the fuzzing build, which installs the checked-out source rather than a downloaded artifact; there is nothing to hash. |
 
