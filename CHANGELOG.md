@@ -6,6 +6,23 @@ The format is based on Keep a Changelog, and this project adheres to semantic ve
 
 ## [Unreleased]
 
+## [0.7.6] - 2026-12-18
+
+### Fixed
+
+- Caught DNS `TimeoutError` under `--deny-private` in `versionsec/client.py` (`ForgeClient.get()`) as a deterministic transport error instead of crashing the CLI run.
+- Stripped surrounding whitespace around provider compatibility suffixes in `engine.py`, `providers/base.py`, and `providers/forgejo.py` to avoid false `product_conflict` states.
+- Restricted `ALLOWED_SYMBOLS` / `ALLOWED_HOSTS` / runner review edge cases in `runner_review.py`: removed `.lstrip("v")` so non-qualified `v`-prefixed versions are not treated as exact qualified targets, gated `version_complete` on `runner_qualified`, added host-engine `FG-RUNNER-DOCKER` reason text, and mapped `plugin_usage="unknown"` to `INDETERMINATE` / `undetermined`.
+- Consolidated symlink and Windows reparse-point checks (`is_reparse_or_symlink`) and strict RFC 3339 timestamp validation (`validate_rfc3339_timestamp`) in `versionsec/safety.py`, extended URL BiDi/ZWSP blocking in `urls.py`, preserved underscores in HTTP/HTTPS `References:` URLs in `exporters/markdown.py`, and changed empty catalog fallback metadata version from `"2026-12-06.1"` to `"none"` in `advisories/evaluator.py`.
+- Added `forgeguard/__main__.py`, enabled `no_args_is_help=True`, documented all CLI options and exit codes (`0/2/3/4/5`) in `cli.py`, and separated file/I/O errors from Pydantic `ValidationError`.
+- Hardened `tools/validate_dist.py` (`--require-hashes`, `--no-deps --no-index`, wheel contents), fixed `FG_EVIDENCE_DIR` path-containment and nested wheel validation in `tools/release_preflight.py`, and updated workflow examples.
+
+### Changed
+
+- Rewrote `README.md`, `ROADMAP.md`, `docs/USAGE.md`, `docs/ARCHITECTURE.md`, `docs/ASSURANCE_CASE.md`, `docs/SECURITY-TRUST.md`, and guides with plain-English overviews, exit-code tables, report previews, accurate baseline evidence, and updated PyPI classifiers/URLs.
+- Replaced tautological checks, expanded Hypothesis snapshot generation, and added `test_v076_bugfix_regressions` and `test_forgeguard_module_entrypoint` (`495 passed`, `93.41%` branch coverage).
+- Regenerated `v0.7.6` social/OG artwork (`assets/versionsec_social_1280x640.png`) and bumped the `forgeguard==0.7.6` compatibility bridge (`versionsec==0.7.6`).
+
 ## [0.7.5] - 2026-12-18
 
 ### Fixed

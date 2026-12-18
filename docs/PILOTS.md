@@ -11,13 +11,13 @@ Read [AUTHORIZED_USE.md](../AUTHORIZED_USE.md) and [SECURITY_MODEL.md](SECURITY_
 
 ## Quickstart Protocol
 
-1. **Install verified `v0.7.5`:**
+1. **Install verified `v0.7.6`:**
    ```bash
-   python -m pip install versionsec==0.7.5
+   python -m pip install versionsec==0.7.6
    ```
    Optional provenance verification against the attached `.sigstore.json` bundles:
    ```bash
-   gh attestation verify versionsec-0.7.5-py3-none-any.whl --repo SKOPION-Intelligence/versionsec
+   gh attestation verify versionsec-0.7.6-py3-none-any.whl --repo SKOPION-Intelligence/versionsec
    ```
 2. **Dry-run (zero DNS, zero HTTP packets):**
    ```bash

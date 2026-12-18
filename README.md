@@ -53,16 +53,16 @@ python -m pip install versionsec
 Or pin an exact release:
 
 ```bash
-python -m pip install versionsec==0.7.5
+python -m pip install versionsec==0.7.6
 ```
 
 Every `0.7.x` distribution is published via OIDC Trusted Publishing with PEP 740 provenance, and `0.7.3+` GitHub Releases attach detached `.sigstore.json` verification bundles and `SHA256SUMS.txt`:
 
 ```bash
-gh attestation verify versionsec-0.7.5-py3-none-any.whl --repo SKOPION-Intelligence/versionsec
+gh attestation verify versionsec-0.7.6-py3-none-any.whl --repo SKOPION-Intelligence/versionsec
 ```
 
-> **ForgeGuard compatibility:** Releases up to `0.6.0` shipped as `forgeguard`. Since `0.7.0`, the canonical package and CLI name is **VersionSec** (`pip install versionsec`). [`forgeguard==0.7.5`](https://pypi.org/project/forgeguard/) remains a metadata-only bridge pinning `versionsec==0.7.5`, while the `forgeguard` CLI/import shim, `FG-*` rule IDs, and schemas (`forgeguard.assessment.v1`, `forgeguard.config-snapshot.v1`, `forgeguard.runner-snapshot.v1`) remain unchanged. See [MIGRATION.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/MIGRATION.md).
+> **ForgeGuard compatibility:** Releases up to `0.6.0` shipped as `forgeguard`. Since `0.7.0`, the canonical package and CLI name is **VersionSec** (`pip install versionsec`). [`forgeguard==0.7.6`](https://pypi.org/project/forgeguard/) remains a metadata-only bridge pinning `versionsec==0.7.6`, while the `forgeguard` CLI/import shim, `FG-*` rule IDs, and schemas (`forgeguard.assessment.v1`, `forgeguard.config-snapshot.v1`, `forgeguard.runner-snapshot.v1`) remain unchanged. See [MIGRATION.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/MIGRATION.md).
 
 ## Quickstart
 
@@ -131,15 +131,15 @@ Read [AUTHORIZED_USE.md](https://github.com/SKOPION-Intelligence/versionsec/blob
 | Epistemic Honesty | `HTTP 200` proves reachability only, not repository readability or auth bypass. Any incomplete, conflicting, stale (`> 30` days), or truncated evidence forces `assessed=false`, `score=null`, `grade=N/A`, even if another check warns. No score claims certification or absence of bugs. |
 | Local File & Exporter Safety | Target directories for `--out` must exist; symlinks, collisions, and overwrites are refused via atomic `os.link` commits. JSON (`forgeguard.assessment.v1`) forbids `NaN`; OASIS SARIF `2.1.0` validates against frozen errata01 schemas without fabricating source locations. |
 
-## What's New in 0.7.5
+## What's New in 0.7.6
 
-Maintenance and hygiene release improving cross-platform reliability and static verification without altering scoring contracts, frozen advisory catalogs, or report schemas:
+Maintenance release delivering runtime hardening, CLI and `forgeguard` module parity, packaging verification updates, and clearer documentation without changing scoring contracts, frozen advisory catalogs, or report schemas:
 
-- **Blocking `mypy` CI gate:** Resolved all `12` strict typing defects across providers, advisories, checks, assessment, engine, and CLI (`0` issues across all `30` source modules), and enabled blocking `mypy versionsec forgeguard` in CI.
-- **Universal hash-pinned lockfiles:** Regenerated all four `requirements/*.txt` layers with `uv pip compile --generate-hashes --universal --python-version 3.11`, resolving `--require-hashes` across both Linux (`3.11` / `3.12`) and Windows (`3.11` / `3.12`) and adding regression checks against orphaned hash lines.
-- **Hardening & portability fixes:** Decomposed `runner_review.py:review()` into focused helpers, fixed DNS-deadline/timeout budget propagation and `httpcore.ConnectTimeout` handling in `client.py`, expanded Unicode control/zero-width/BiDi stripping (`U+200B..U+200F`, `U+FEFF`), fixed Windows uppercase `.EXE` entrypoint detection, and enforced `LF` line endings plus Ruff `RUF001..RUF003` confusable checks.
+- **Runtime & runner review accuracy:** Added `TimeoutError` handling around async `--deny-private` DNS checks in `client.py`, consolidated symlink/reparse and RFC 3339 guards in `safety.py`, extended URL BiDi/ZWSP blocking, refined `runner_review.py` applicability for `v`-prefixed versions, host engines, and `plugin_usage="unknown"`, preserved underscores inside HTTPS Markdown `References:` URLs, and updated empty catalog metadata fallbacks.
+- **CLI UX & packaging gates:** Added `forgeguard/__main__.py`, enabled `no_args_is_help=True` with option help text and Exit Codes epilog, separated I/O refusals from `ValidationError`, hardened `tools/validate_dist.py` (`--require-hashes`, `--no-deps --no-index`) and `tools/release_preflight.py`, and enriched PyPI classifiers/URLs.
+- **Docs & test coverage:** Added plain-English overviews, report previews, exit-code tables, and accurate architecture/security docs (`495` tests, `93.41%` branch coverage).
 
-See [CHANGELOG.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/CHANGELOG.md) for the complete `0.7.5` notes as well as the `0.7.4` hardening baseline, `0.7.3` SKOPION stewardship baseline, `0.6.0` runner review, and `0.5.0` multi-forge milestones.
+See [CHANGELOG.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/CHANGELOG.md) for the complete `0.7.6` notes alongside `0.7.5`, `0.7.4`, `0.7.3`, `0.6.0`, and `0.5.0`.
 
 ## Documentation
 

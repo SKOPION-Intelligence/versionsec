@@ -10,7 +10,7 @@ assignees: ""
 
 ## Target context (anonymized)
 - Platform & version (e.g. Forgejo 16.0.4, Gitea 1.27.3, Nextcloud RFC):
-- VersionSec version (e.g. `0.7.5`):
+- VersionSec version (e.g. `0.7.6`):
 - Mode used (`scan --dry-run`, `scan`, `config review`, `runner review`, or design RFC):
 
 ## What worked / what broke

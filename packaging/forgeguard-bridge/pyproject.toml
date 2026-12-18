@@ -12,7 +12,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "forgeguard"
-version = "0.7.5"
+version = "0.7.6"
 description = "Compatibility bridge: ForgeGuard is now VersionSec. Installs versionsec."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -35,7 +35,7 @@ classifiers = [
   "Topic :: Security",
 ]
 dependencies = [
-  "versionsec==0.7.5"
+  "versionsec==0.7.6"
 ]
 
 [project.urls]
