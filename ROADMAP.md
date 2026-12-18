@@ -2,6 +2,9 @@
 
 ## Active Horizon (2026-2030)
 
+### 2026 Q4 Maintenance Release - v0.7.6 (Shipped, builds on v0.7.5)
+- Shipped PR `#102` (`439ad1bf`) runtime, CLI UX, packaging, and documentation fixes: async DNS timeout handling under `--deny-private`, runner review `v`-prefix/plugin `INDETERMINATE` accuracy, `forgeguard/__main__.py` module parity, consolidated reparse/RFC 3339 guards, Markdown `References:` URL preservation, hardened `--require-hashes` wheel validation, plain-English CLI help and documentation guides, and `495` tests at `93.41%` local branch coverage.
+
 ### 2026 Q4 Maintenance Release - v0.7.5 (Shipped, builds on v0.7.4)
 - Landed PR `#99` (`d684f022`) audit fixes: 12 strict `mypy` fixes, helper decomposition in `runner_review.py`, DNS timeout propagation, invisible BiDi/zero-width sanitization (`U+200B..U+200F`, `U+FEFF`), Windows `.EXE` / UTF-8 fixes, LF `.gitattributes`, Ruff `RUF001..RUF003`, and an orphaned lockfile-hash regression test.
 - Enabled blocking `mypy==2.5.0` in CI and regenerated `--universal` hash-pinned `requirements/*.txt` locks across Linux and Windows, reaching `492` tests with `93.72%` combined Python 3.12 branch coverage (`Sigstore #83363358`, Scorecard `8.3/10` on `79ad1807`). The frozen `v0.7.4` schemas, advisory catalogs, and 2027-2030 grant milestones stay unchanged.
