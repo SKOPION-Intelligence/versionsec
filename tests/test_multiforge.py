@@ -412,6 +412,13 @@ def test_output_no_clobber_input_symlink_and_atomic_write(tmp_path):
     p.write_text("original", encoding="utf-8")
     with pytest.raises(ValueError):
         prepare_outputs("json", p, p)
+    with pytest.raises(FileExistsError):
+        write_atomic(p, "replacement")
+    assert p.read_text(encoding="utf-8") == "original"
+    q = tmp_path / "new.json"
+    write_atomic(q, "{}")
+    assert q.read_text(encoding="utf-8") == "{}"
+    assert not list(tmp_path.glob(".versionsec-*"))
     symlink = tmp_path / "symlink.json"
     try:
         symlink.symlink_to(p)
@@ -421,13 +428,6 @@ def test_output_no_clobber_input_symlink_and_atomic_write(tmp_path):
         raise
     with pytest.raises(ValueError):
         prepare_outputs("json", symlink)
-    with pytest.raises(FileExistsError):
-        write_atomic(p, "replacement")
-    assert p.read_text(encoding="utf-8") == "original"
-    q = tmp_path / "new.json"
-    write_atomic(q, "{}")
-    assert q.read_text(encoding="utf-8") == "{}"
-    assert not list(tmp_path.glob(".versionsec-*"))
 
 
 def test_sarif_incomplete_without_fake_vulnerabilities():

@@ -693,6 +693,45 @@ def test_audit_remediation_regressions(tmp_path: Path, monkeypatch):
     with pytest.raises(httpcore.ConnectError):
         asyncio.run(backend.connect_tcp("mixed-private.example", 443))
 
+    # 3b. _PinnedPublicBackend falls back on ConnectTimeout and splits timeout budget
+    timeouts_seen: list[tuple[str, float | None]] = []
+
+    class _TimeoutFallbackInner:
+        async def connect_tcp(
+            self, host, port, timeout=None, local_address=None, socket_options=None
+        ):
+            timeouts_seen.append((host, timeout))
+            if host == "93.184.216.34":
+                raise httpcore.ConnectTimeout("first IP timed out")
+            return _Stream()
+
+    t_backend = _PinnedPublicBackend()
+    t_backend._inner = _TimeoutFallbackInner()
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda host, port, type=0: [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port)),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.35", port)),
+        ],
+    )
+    stream2 = asyncio.run(
+        t_backend.connect_tcp("timeout-fallback.example", 443, timeout=4.0)
+    )
+    assert isinstance(stream2, _Stream)
+    assert len(timeouts_seen) == 2
+    assert timeouts_seen[0][1] is not None and timeouts_seen[0][1] <= 2.05
+
+    class _AlwaysTimeoutInner:
+        async def connect_tcp(
+            self, host, port, timeout=None, local_address=None, socket_options=None
+        ):
+            raise httpcore.ConnectTimeout("all IPs timed out")
+
+    t_backend._inner = _AlwaysTimeoutInner()
+    with pytest.raises(httpcore.ConnectTimeout):
+        asyncio.run(t_backend.connect_tcp("all-timeout.example", 443, timeout=2.0))
+
     # 4. Invisible format characters (ZWSP, LRM) are blocked in /api/v1/version and --known-version
     for bad_ch in ("\u200b", "\u200e"):
         res_cli = CliRunner().invoke(
@@ -732,7 +771,8 @@ def test_audit_remediation_regressions(tmp_path: Path, monkeypatch):
 
     asyncio.run(exercise_invisible_version())
 
-    # 5. invocation_name() handles uppercase Windows .EXE suffix (PATHEXT)
-    monkeypatch.setattr(sys, "argv", [r"C:\Scripts\forgeguard.EXE"])
-    assert invocation_name() == "forgeguard"
+    # 5. invocation_name() handles uppercase Windows .EXE suffix (cross-platform path)
+    alias_bin = tmp_path / "forgeguard.EXE"  # compatibility alias check
+    monkeypatch.setattr(sys, "argv", [str(alias_bin)])
+    assert invocation_name() == "forgeguard"  # compatibility alias check
     assert "forgeguard compatibility CLI" in version_line()

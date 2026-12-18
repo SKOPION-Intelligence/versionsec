@@ -162,20 +162,28 @@ class _PinnedPublicBackend(httpcore.AsyncNetworkBackend):
                     "Private or non-public target IP refused by --deny-private"
                 )
             pinned_ips = [host]
+        unique_ips = list(dict.fromkeys(pinned_ips))
+        deadline = None if timeout is None else time.monotonic() + timeout
         inner = self._get_inner()
         last_exc: Exception | None = None
-        for target_ip in dict.fromkeys(pinned_ips):
+        for idx, target_ip in enumerate(unique_ips):
+            attempt_timeout = timeout
+            if deadline is not None:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                attempt_timeout = remaining / (len(unique_ips) - idx)
             try:
                 return await inner.connect_tcp(
                     target_ip,
                     port,
-                    timeout=timeout,
+                    timeout=attempt_timeout,
                     local_address=local_address,
                     socket_options=socket_options,
                 )
-            except (OSError, httpcore.ConnectError) as exc:
+            except (OSError, httpcore.ConnectError, httpcore.ConnectTimeout) as exc:
                 last_exc = exc
-        if isinstance(last_exc, httpcore.ConnectError):
+        if isinstance(last_exc, (httpcore.ConnectError, httpcore.ConnectTimeout)):
             raise last_exc
         raise httpcore.ConnectError(str(last_exc)) from last_exc
 
