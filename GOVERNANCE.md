@@ -1,6 +1,6 @@
 # Governance
 
-VersionSec is maintained by SKOPION Intelligence
+VersionSec is maintained by SKOPION Intelligence.
 
 ## Decisions
 

@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Immutable release tag to build the bridge from, e.g. v0.7.1."
+        description: "Immutable release tag to build the bridge from, e.g. v0.7.6."
         type: string
         required: true
       version:
@@ -118,11 +118,12 @@ jobs:
                       sys.exit(f"non-regular sdist member refused: {m.name}")
                   if m.isfile():
                       parts = m.name.split("/")
+                      allowed_egg = parts[1].endswith(".egg-info") and len(parts) == 3
+                      allowed_root = parts[1] in allowed_files and len(parts) == 2
                       if parts[0] != f"forgeguard-{want}" or (
-                          parts[1] not in allowed_files and not parts[1].endswith(".egg-info")
+                          not allowed_root and not allowed_egg
                       ):
-                          if parts[1].endswith(".py"):
-                              sys.exit(f"unexpected Python module in metadata-only sdist: {m.name}")
+                          sys.exit(f"unexpected file in metadata-only sdist: {m.name}")
               sdist_msg = Parser().parsestr(tf.extractfile(pkg_info_path).read().decode("utf-8"))
               if sdist_msg.get_all("Name") != ["forgeguard"] or sdist_msg.get_all("Version") != [want]:
                   sys.exit("PKG-INFO metadata mismatch in bridge sdist")

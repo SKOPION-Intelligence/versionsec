@@ -7,6 +7,7 @@ from pathlib import Path
 from .exporters.json import render_json
 from .exporters.markdown import render_markdown
 from .exporters.sarif import to_sarif
+from .safety import is_reparse_or_symlink
 
 _WINDOWS_RESERVED_STEMS = frozenset(
     {
@@ -20,24 +21,13 @@ _WINDOWS_RESERVED_STEMS = frozenset(
 )
 
 
-def _is_reparse_or_symlink(p: Path) -> bool:
-    if p.is_symlink():
-        return True
-    is_junc = getattr(os.path, "isjunction", None)
-    if is_junc is not None:
-        with contextlib.suppress(OSError):
-            if is_junc(p):
-                return True
-    return False
-
-
 def _validate_output_path(path: Path, input_path: Path | None = None) -> None:
     if os.name == "nt":
         stem = path.name.split(".", 1)[0].strip().lower()
         if stem in _WINDOWS_RESERVED_STEMS:
             raise ValueError("Output filename uses reserved Windows device name")
     abs_path = path.absolute()
-    if any(_is_reparse_or_symlink(p) for p in (path, abs_path, *abs_path.parents)):
+    if any(is_reparse_or_symlink(p) for p in (path, abs_path, *abs_path.parents)):
         raise ValueError("Output path may not contain symlinks")
     if not path.parent.is_dir():
         raise ValueError("Output directory must already exist")
@@ -71,7 +61,7 @@ def prepare_outputs(fmt: str, out: Path | None, input_path: Path | None = None):
 
 def write_atomic(path: Path, text: str):
     abs_path = path.absolute()
-    if any(_is_reparse_or_symlink(p) for p in (path, abs_path, *abs_path.parents)):
+    if any(is_reparse_or_symlink(p) for p in (path, abs_path, *abs_path.parents)):
         raise ValueError("Output path may not contain symlinks")
     fd, tmp = tempfile.mkstemp(prefix=".versionsec-", dir=path.parent)
     fd_owned = True
@@ -88,7 +78,7 @@ def write_atomic(path: Path, text: str):
             stream.write(text)
             stream.flush()
             os.fsync(stream.fileno())
-        if any(_is_reparse_or_symlink(p) for p in (path, abs_path, *abs_path.parents)):
+        if any(is_reparse_or_symlink(p) for p in (path, abs_path, *abs_path.parents)):
             raise ValueError("Output path may not contain symlinks")
         # Atomic no-clobber installation, including concurrent writers.
         os.link(tmp, path)

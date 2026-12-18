@@ -24,7 +24,7 @@ on:
         type: string
         default: ""
       source_ref:
-        description: "Exact allowed source ref (e.g. refs/heads/feat/versionsec-0.7-rebrand)."
+        description: "Exact allowed source ref (e.g. refs/heads/release/versionsec-0.7.6)."
         type: string
         default: ""
       run_id:

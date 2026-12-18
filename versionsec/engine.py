@@ -16,13 +16,14 @@ def identify(
     product: str | None, declared: str | None, observed: str | None
 ) -> Identity:
     def marker(raw):
-        if raw and raw.endswith("+gitea-1.22.0"):
-            prefix = raw[: -len("+gitea-1.22.0")]
+        cleaned = raw.strip() if isinstance(raw, str) else raw
+        if cleaned and cleaned.endswith("+gitea-1.22.0"):
+            prefix = cleaned[: -len("+gitea-1.22.0")]
             if "gitea" not in prefix.lower():
-                parsed = release_version(raw)
+                parsed = release_version(cleaned)
                 if parsed and parsed[0] in (15, 16):
                     return "forgejo-compatibility"
-        markers = [p for p in ("gitea", "forgejo") if p in (raw or "").lower()]
+        markers = [p for p in ("gitea", "forgejo") if p in (cleaned or "").lower()]
         return markers[0] if len(markers) == 1 else "conflicting" if markers else None
 
     declared_marker, observed_marker = marker(declared), marker(observed)

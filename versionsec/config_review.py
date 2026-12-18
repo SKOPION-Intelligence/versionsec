@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -9,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from .engine import finding, identify, result_for
 from .models import EvidenceState, Status, Target
 from .providers.registry import get_provider
+from .safety import validate_rfc3339_timestamp
 
 
 class Snapshot(BaseModel):
@@ -25,16 +25,7 @@ class Snapshot(BaseModel):
     @field_validator("snapshot_at")
     @classmethod
     def timestamp(cls, value):
-        if not re.fullmatch(
-            r"\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:[Zz]|[+-]\d{2}:\d{2})",
-            value,
-            flags=re.ASCII,
-        ):
-            raise ValueError("Snapshot timestamp must match RFC 3339 format")
-        parsed = datetime.fromisoformat(value)
-        if parsed.tzinfo is None:
-            raise ValueError("Snapshot timestamp must include timezone")
-        return value
+        return validate_rfc3339_timestamp(value)
 
     @model_validator(mode="after")
     def validate_settings(self):

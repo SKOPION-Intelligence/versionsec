@@ -16,7 +16,7 @@ Observed: {"/api/v1/repos/search?limit=1": {"complete": true, "csp\_present": fa
 Expected: Private intent: review anonymous HTTP 200; public/unspecified: informational.
 Reason: Only the named path statuses were observed. HTTP 200 may be a login page, proxy error or empty API; it does not prove data access. Unknown responses remain incomplete even alongside a warning.
 Action:
-References: https://github.com/go-gitea/gitea/blob/v1.27.3/templates/swagger/v1\_json.tmpl
+References: https://github.com/go-gitea/gitea/blob/v1.27.3/templates/swagger/v1_json.tmpl
 
 ## FG-CVE-27771 — CVE-2026-27771 version posture
 fail | assessed | applicable
@@ -61,7 +61,7 @@ Observed: {"/v2/": {"complete": true, "csp\_present": false, "frame\_policy": fa
 Expected: Private intent: review anonymous HTTP 200; public/unspecified: informational.
 Reason: Only the named path statuses were observed. HTTP 200 may be a login page, proxy error or empty API; it does not prove data access. Unknown responses remain incomplete even alongside a warning.
 Action:
-References: https://github.com/go-gitea/gitea/blob/v1.27.3/templates/swagger/v1\_json.tmpl
+References: https://github.com/go-gitea/gitea/blob/v1.27.3/templates/swagger/v1_json.tmpl
 
 ## FG-SIGNIN — Repository browser HTTP response
 pass | assessed | applicable
@@ -70,7 +70,7 @@ Observed: {"/explore/repos": {"complete": true, "csp\_present": false, "frame\_p
 Expected: Private intent: review anonymous HTTP 200; public/unspecified: informational.
 Reason: Only the named path statuses were observed. HTTP 200 may be a login page, proxy error or empty API; it does not prove data access. Unknown responses remain incomplete even alongside a warning.
 Action:
-References: https://github.com/go-gitea/gitea/blob/v1.27.3/templates/swagger/v1\_json.tmpl
+References: https://github.com/go-gitea/gitea/blob/v1.27.3/templates/swagger/v1_json.tmpl
 
 ## FG-VER — Product and version provenance
 info | indeterminate | undetermined

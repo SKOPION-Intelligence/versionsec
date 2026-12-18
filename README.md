@@ -28,19 +28,21 @@
 
 ---
 
-**VersionSec** evaluates the security posture of one explicitly authorized self-hosted **Gitea** or **Forgejo** origin (`scan`) or one operator-supplied, anonymized snapshot (`config review`, `runner review`), without exploiting targets, storing credentials, or transmitting telemetry.
+- **What it checks:** Whether your self-hosted Gitea or Forgejo server has known version advisories, public registration or repo exposure, or risky server/runner settings.
+- **Who uses it:** Server admins, DevSecOps engineers, and auditors who want a fast read-only security check with deterministic Markdown, JSON, and SARIF reports.
+- **What it does NOT do:** It never exploits targets, logs into user accounts, changes server state, or sends telemetry.
 
-> **ForgeGuard compatibility:** Releases up to and including `0.6.0` shipped as `forgeguard`. From `0.7.0`, the canonical distribution, package, and CLI name is **VersionSec** (`pip install versionsec`). [`forgeguard==0.7.5`](https://pypi.org/project/forgeguard/) remains a metadata-only bridge pinning `versionsec==0.7.5`, while the `forgeguard` CLI/import shim, `FG-*` rule identifiers, and machine-readable schemas (`forgeguard.assessment.v1`, `forgeguard.config-snapshot.v1`, `forgeguard.runner-snapshot.v1`) remain unchanged. See [MIGRATION.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/MIGRATION.md).
+**VersionSec** evaluates the security posture of one explicitly authorized self-hosted **Gitea** or **Forgejo** origin (`scan`) or one operator-supplied, anonymized snapshot (`config review`, `runner review`), without storing credentials or altering target infrastructure.
 
 ## Operating Modes
 
 | Command | Network I/O | Qualified Targets | Output Formats | Coverage Scope |
 | --- | --- | --- | --- | --- |
-| `versionsec scan` | Bounded `GET`-only (`<= 12` serial requests) | Gitea `1.26.4`, `1.27.3`; Forgejo `15.0.8`, `16.0.4` | Markdown, JSON, SARIF 2.1.0 | Version/advisory matching, HTTP posture, registration, sign-in |
+| `versionsec scan` | Bounded `GET`-only (`<= 12` serial requests) | Gitea `1.26.4`, `1.27.3`; Forgejo `15.0.8`, `16.0.4` | Markdown, JSON, SARIF 2.1.0 | Version/advisory matching, HTTP posture, OCI registry root, anonymous API/browser sign-in |
 | `versionsec config review` | Zero-network (offline snapshot JSON) | Operator-declared `app.ini` closed 7-key subset | Markdown, JSON, SARIF 2.1.0 | Registration, sign-in, repository privacy, product MFA (`FG-CONFIG-*`) |
 | `versionsec runner review` | Zero-network (offline snapshot JSON) | Gitea Runner `3.4.2`; Forgejo Runner `13.0.0`, `13.1.0` | Markdown, JSON, SARIF 2.1.0 | Execution isolation, privileged mode, mounts, Docker socket, network, ephemeral, plugins (`FG-RUNNER-*`) |
 
-VersionSec evaluates `23` unique `FG-*` checks across Gitea (`22`) and Forgejo (`20`). Qualified targets are the exact tested baselines; non-qualified, vendor-patched, conflicting, or erroring inputs safely resolve to `INDETERMINATE` (`N/A`, exit code `4`) rather than guessing. No Gitea advisory is ever cross-applied to Forgejo.
+VersionSec evaluates `23` unique `FG-*` checks across Gitea (`22`) and Forgejo (`20`). Qualified targets are the exact tested baselines; non-qualified, vendor-patched, conflicting, or erroring inputs resolve to `INDETERMINATE` (`N/A`, exit code `4`) rather than guessing. No Gitea advisory is ever cross-applied to Forgejo.
 
 ## Install & Provenance Verification
 
@@ -59,6 +61,8 @@ Every `0.7.x` distribution is published via OIDC Trusted Publishing with PEP 740
 ```bash
 gh attestation verify versionsec-0.7.5-py3-none-any.whl --repo SKOPION-Intelligence/versionsec
 ```
+
+> **ForgeGuard compatibility:** Releases up to `0.6.0` shipped as `forgeguard`. Since `0.7.0`, the canonical package and CLI name is **VersionSec** (`pip install versionsec`). [`forgeguard==0.7.5`](https://pypi.org/project/forgeguard/) remains a metadata-only bridge pinning `versionsec==0.7.5`, while the `forgeguard` CLI/import shim, `FG-*` rule IDs, and schemas (`forgeguard.assessment.v1`, `forgeguard.config-snapshot.v1`, `forgeguard.runner-snapshot.v1`) remain unchanged. See [MIGRATION.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/MIGRATION.md).
 
 ## Quickstart
 
@@ -88,6 +92,32 @@ versionsec config review --snapshot anonymized-config-snapshot.json --policy pri
 versionsec runner review --snapshot runner-snapshot.json --format sarif
 ```
 
+## What a report looks like
+
+Every report outputs the target URL, applied profile/policy, an explicit `Score` (`0-100` or `N/A`), and per-check findings with `Observed`, `Expected`, `Reason`, and remediation `Action` (see [BEFORE_AFTER_EXAMPLE.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/BEFORE_AFTER_EXAMPLE.md)):
+
+```markdown
+# VersionSec - https://git.example.com/team
+Schema: forgeguard.assessment.v1 | Profile: standard | Policy: private
+Score: N/A (N/A)
+
+## FG-CVE-60004 - CVE-2026-60004 version posture
+fail | assessed | applicable
+Source: catalog:gitea
+Observed: {"outcome": "affected", "record_version": 1, "version": "1.26.1"}
+Action: Review the upstream advisory and upgrade within a supported line.
+```
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Complete assessment with no warnings or failures, or `--dry-run` / list command succeeded |
+| `2` | Invalid CLI input, missing `--authorized`, invalid snapshot/URL, or unsafe output target |
+| `3` | Execution or I/O failure during assessment |
+| `4` | Incomplete assessment (`N/A` / `INDETERMINATE`), even if another finding warned or failed |
+| `5` | Complete assessment with one or more `WARN` or `FAIL` findings |
+
 ## Security, Transport & Evidence Boundaries
 
 Read [AUTHORIZED_USE.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/AUTHORIZED_USE.md) and [SECURITY_MODEL.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/SECURITY_MODEL.md) before scanning any host. Operate strictly against infrastructure you own or have explicit authorization to assess.
@@ -106,7 +136,7 @@ Read [AUTHORIZED_USE.md](https://github.com/SKOPION-Intelligence/versionsec/blob
 Maintenance and hygiene release improving cross-platform reliability and static verification without altering scoring contracts, frozen advisory catalogs, or report schemas:
 
 - **Blocking `mypy` CI gate:** Resolved all `12` strict typing defects across providers, advisories, checks, assessment, engine, and CLI (`0` issues across all `30` source modules), and enabled blocking `mypy versionsec forgeguard` in CI.
-- **Universal hash-pinned lockfiles:** Regenerated all four `requirements/*.txt` layers with `uv pip compile --generate-hashes --universal --python-version 3.11`, resolving `--require-hashes` cleanly across both Linux (`3.11` / `3.12`) and Windows (`3.11` / `3.12`) and adding regression checks against orphaned hash lines.
+- **Universal hash-pinned lockfiles:** Regenerated all four `requirements/*.txt` layers with `uv pip compile --generate-hashes --universal --python-version 3.11`, resolving `--require-hashes` across both Linux (`3.11` / `3.12`) and Windows (`3.11` / `3.12`) and adding regression checks against orphaned hash lines.
 - **Hardening & portability fixes:** Decomposed `runner_review.py:review()` into focused helpers, fixed DNS-deadline/timeout budget propagation and `httpcore.ConnectTimeout` handling in `client.py`, expanded Unicode control/zero-width/BiDi stripping (`U+200B..U+200F`, `U+FEFF`), fixed Windows uppercase `.EXE` entrypoint detection, and enforced `LF` line endings plus Ruff `RUF001..RUF003` confusable checks.
 
 See [CHANGELOG.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/CHANGELOG.md) for the complete `0.7.5` notes as well as the `0.7.4` hardening baseline, `0.7.3` SKOPION stewardship baseline, `0.6.0` runner review, and `0.5.0` multi-forge milestones.
@@ -125,7 +155,7 @@ See [CHANGELOG.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/
 
 ## Governance, Independence & License
 
-VersionSec is a free, standalone **Apache-2.0** open-source project that runs entirely on operator infrastructure with no hosted account, control plane, telemetry, or proprietary add-ons. All rules, schemas, fuzzing harnesses, and documentation are published openly under Apache-2.0. See [LICENSE](https://github.com/SKOPION-Intelligence/versionsec/blob/main/LICENSE) and [SECURITY-TRUST.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/SECURITY-TRUST.md) (documents automated controls alongside single-maintainer limits cleanly without claiming an external audit).
+VersionSec is a free, standalone **Apache-2.0** open-source project that runs entirely on operator infrastructure with no hosted account, control plane, telemetry, or proprietary add-ons. All rules, schemas, fuzzing harnesses, and documentation are published openly under Apache-2.0. See [LICENSE](https://github.com/SKOPION-Intelligence/versionsec/blob/main/LICENSE) and [SECURITY-TRUST.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/docs/SECURITY-TRUST.md) for automated controls and single-maintainer limits without claiming an external audit.
 
 Maintained by [SKOPION Intelligence](https://github.com/SKOPION-Intelligence) ([versionsec.com](https://versionsec.com)).
 

@@ -26,6 +26,7 @@ formatting difference fails the build exactly like a broken test:
 ```bash
 ruff check .
 ruff format --check .
+python -m mypy versionsec forgeguard
 python -m compileall versionsec
 python -m pytest -q --cov=versionsec --cov-branch --cov-fail-under=91.28
 python -m pip check

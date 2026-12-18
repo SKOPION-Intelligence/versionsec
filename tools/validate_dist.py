@@ -24,9 +24,12 @@ required = [
     "versionsec/advisories/catalog/forgejo.json",
     "versionsec/schemas/assessment-v1.json",
     "versionsec/schemas/config-snapshot-v1.json",
+    "versionsec/schemas/runner-snapshot-v1.json",
     "versionsec/schemas/sarif-2.1.0.json",
     "versionsec/schemas/OASIS_NOTICE.md",
     "versionsec/py.typed",
+    "forgeguard/__init__.py",
+    "forgeguard/__main__.py",
 ]
 snippet = """
 import json, importlib.metadata, pathlib, socket
@@ -75,7 +78,44 @@ for artifact in artifacts:
         scripts_dir = env / ("Scripts" if os.name == "nt" else "bin")
         python = scripts_dir / ("python.exe" if os.name == "nt" else "python")
         cli_bin = scripts_dir / ("versionsec.exe" if os.name == "nt" else "versionsec")
-        for args in [["-m", "pip", "install", str(artifact)], ["-m", "pip", "check"]]:
+        install_steps = [
+            [
+                "-m",
+                "pip",
+                "install",
+                "--require-hashes",
+                "-r",
+                str(root / "requirements" / "runtime.txt"),
+            ],
+        ]
+        if artifact.name.endswith(".tar.gz"):
+            install_steps.append(
+                [
+                    "-m",
+                    "pip",
+                    "install",
+                    "--require-hashes",
+                    "-r",
+                    str(root / "requirements" / "build.txt"),
+                ]
+            )
+            install_steps.append(
+                [
+                    "-m",
+                    "pip",
+                    "install",
+                    "--no-deps",
+                    "--no-index",
+                    "--no-build-isolation",
+                    str(artifact),
+                ]
+            )
+        else:
+            install_steps.append(
+                ["-m", "pip", "install", "--no-deps", "--no-index", str(artifact)]
+            )
+        install_steps.append(["-m", "pip", "check"])
+        for args in install_steps:
             subprocess.run(
                 [str(python), *args], cwd=tmp, check=True, stdout=subprocess.DEVNULL
             )

@@ -11,11 +11,11 @@ Use this checklist before any public release.
 - Confirm all remote methods are GET and all paths are in `SAFE_GET_PATHS`.
 - Confirm no package, repository, blob, manifest, layer, or private artifact retrieval exists.
 - Confirm Gitea-specific results require `--product gitea` and explicit Forgejo markers fail safe.
-- Confirm `FG-VER` is informational and CVE-2026-27771 receives no duplicate penalty.
+- Confirm `FG-VER` is informational and matching version advisories share one `version_advisories` maximum penalty group without duplicate penalties.
 - Confirm unknown product/version and HTTP 404/redirect/429/5xx/no-response cases are N/A, never A.
 - Confirm only explicit 401/403 access-control evidence receives the corresponding narrow PASS.
-- Confirm the CVE finding uses `CWE-862` and depends only on the documented advisory/version baseline.
-- Confirm registration posture is described as not implemented.
+- Confirm advisory findings use their catalog-verified CWE identifiers and depend only on frozen advisory records.
+- Confirm live account registration (`POST`) is never performed; only bounded `GET` probes and offline snapshot settings evaluate registration posture.
 - Inspect wheel and sdist contents and metadata.
 - Run repository-root Ruff, format, tests, compileall, build, `twine check`, exact-wheel smoke, truth audit, and secret/identifier scans.
 - Use a public-safe/no-reply Git identity for commits.

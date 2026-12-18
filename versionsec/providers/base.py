@@ -83,9 +83,10 @@ class ProviderBase:
         return paths
 
     def normalize_version(self, raw: str | None) -> tuple[int, int, int] | None:
-        if raw and "+" in raw and raw.split("+", 1)[1] != self.id:
+        cleaned = raw.strip() if isinstance(raw, str) else raw
+        if cleaned and "+" in cleaned and cleaned.split("+", 1)[1] != self.id:
             return None
-        return release_version(raw)
+        return release_version(cleaned)
 
 
 def common_settings(source: str) -> tuple[Setting, ...]:
