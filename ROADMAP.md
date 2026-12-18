@@ -2,6 +2,9 @@
 
 ## Active Horizon (2026–2030)
 
+### 2026 Q4 Maintenance Release - v0.7.5 (Builds on v0.7.4)
+- Landed PR `#99` (`d684f022`) audit remediation and cross-platform hygiene (`12` strict `mypy` fixes, `runner_review.py` helper decomposition, DNS deadline/timeout budget propagation, `U+200B..U+200F`/`U+FEFF` sanitization, Windows `.EXE` / UTF-8 fixes, LF `.gitattributes`, Ruff `RUF001..RUF003`, orphaned lockfile-hash regression test), added a blocking `mypy==2.5.0` CI gate, and regenerated `--universal` hash-pinned `requirements/*.txt` locks across Linux and Windows. Preserves the frozen `v0.7.4` schemas, advisory catalogs, and 2027-2030 grant milestones (`v0.8.0` / `v0.9.0` / `v1.0.0`) unchanged.
+
 ### 2026 Q4 Baseline - v0.7.4 (Shipped, builds on v0.7.3)
 - Shipped PR `#83` (`ae5d4acf`) and `v0.7.4` (PR `#90`, `c6016baf`) security hardening across HTTP DNS pinning, expanded SSRF ranges, bounded decompression, exporter escaping, ReDoS-safe semver parsing, and offline hash-pinned `--no-build-isolation` CI (`487` tests, `93.17%` combined Python 3.12 CI coverage under `--cov-branch`, Sigstore `#77450980`, org-level 2FA enforced with secure methods required, OpenSSF Scorecard `8.2/10`, Best Practices `#14605` Passing `100%` / Silver `89%` / Gold `61%` / OSPS Baseline L1 `100%` [`24/24`: `23 Met`, `1 N/A`]).
 

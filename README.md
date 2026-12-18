@@ -2,7 +2,7 @@
 
 > **VersionSec was formerly ForgeGuard.** Releases up to and including 0.6.0 were published
 > as `forgeguard` and remain available and unchanged. From 0.7.0 the canonical name is
-> VersionSec (`pip install versionsec`). `forgeguard==0.7.4` is a compatibility bridge and
+> VersionSec (`pip install versionsec`). `forgeguard==0.7.5` is a compatibility bridge and
 > the `forgeguard` CLI/import keep working. Stable `FG-*` finding IDs are unchanged.
 > See [MIGRATION.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/MIGRATION.md).
 
@@ -17,9 +17,9 @@
 
 Read-only posture assessment for one explicitly authorized self-hosted Gitea or Forgejo instance, or an explicitly supplied anonymized configuration snapshot.
 
-## Current release - 0.7.4
+## Current release - 0.7.5
 
-Hardens HTTP client DNS pinning against TOCTOU/rebinding, expanded SSRF CIDR blocks (6to4/Teredo/NAT64/CGNAT), compression-bomb streaming caps, FIFO-safe `--ca-bundle`/snapshot reads, JSON/Markdown/SARIF exporters, ReDoS-bounded semver parsing, and offline hash-pinned `--no-build-isolation` CI builds. Builds on the `0.7.3` SKOPION stewardship baseline, which added opt-in `--deny-private` target enforcement, `O_NOFOLLOW` symlink refusal on snapshot/CA reads, token hygiene checks, SARIF logical target locations and runner fingerprint isolation, stale-snapshot `undetermined` runner semantics, and `GHSA-rcr6-4jqh-j84m` (`CVE-2026-60004` / `FG-CVE-60004`, CISA KEV) in the frozen Gitea catalog. `0.7.2` made PyPI long-description documentation links absolute and `0.7.1` fixed `--version`; schemas and compatibility aliases are unchanged. See [CHANGELOG.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/CHANGELOG.md).
+Maintenance and hygiene release adding a blocking `mypy` CI type-check gate across all `30` source files, universal (`Linux` and `Windows`) hash-pinned lockfiles, decomposed `runner_review` helpers, DNS-deadline timeout budget propagation and `httpcore.ConnectTimeout` handling, `U+200B..U+200F` / `U+FEFF` sanitization, Windows `.EXE` entrypoint normalization, and orphaned lockfile-hash regression guards. Builds on the `0.7.4` hardening and `0.7.3` SKOPION stewardship baseline with unchanged schemas and compatibility aliases. See [CHANGELOG.md](https://github.com/SKOPION-Intelligence/versionsec/blob/main/CHANGELOG.md).
 
 ## VersionSec - 0.7.0
 
@@ -44,7 +44,7 @@ python -m pip install versionsec
 Or pin the exact release:
 
 ```bash
-python -m pip install versionsec==0.7.4
+python -m pip install versionsec==0.7.5
 ```
 
 ## Usage

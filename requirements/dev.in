@@ -9,5 +9,6 @@ pytest-cov==7.1.0
 jsonschema==4.26.0
 PyYAML==6.0.4
 hypothesis==6.170.22
+mypy==2.5.0
 setuptools==84.2.1
 wheel==0.48.0

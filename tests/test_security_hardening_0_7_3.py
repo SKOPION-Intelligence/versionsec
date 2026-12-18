@@ -268,7 +268,7 @@ def test_workflow_and_preflight_hardening_invariants():
     from tools.release_preflight import ALLOWED_SOURCE_REFS, _observed_run
 
     assert set(ALLOWED_SOURCE_REFS) == {
-        "refs/heads/release/versionsec-0.7.4-audit-hardening",
+        "refs/heads/release/versionsec-0.7.5-hygiene",
     }
     obs = _observed_run("SKOPION-Intelligence/versionsec", "123;id")
     assert obs["run_id"] is None
