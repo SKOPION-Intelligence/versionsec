@@ -58,3 +58,7 @@ include = ["versionsec*", "forgeguard*"]
 
 [tool.setuptools.package-data]
 versionsec = ["py.typed", "schemas/*.json", "schemas/*.md", "advisories/catalog/*.json"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF001", "RUF002", "RUF003"]
+ignore = ["E501", "UP042"]

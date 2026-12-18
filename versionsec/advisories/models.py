@@ -1,8 +1,11 @@
+import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..providers.base import release_version
+
+_SHA256_RE = re.compile(r"[0-9a-f]{64}")
 
 
 class Interval(BaseModel):
@@ -17,8 +20,15 @@ class Interval(BaseModel):
             raise ValueError("Invalid inclusive advisory interval")
         return self
 
+    def bounds(self) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
+        low, high = release_version(self.lower), release_version(self.upper)
+        if low is None or high is None:
+            raise ValueError("Invalid inclusive advisory interval")
+        return low, high
+
     def contains(self, version: tuple[int, int, int]) -> bool:
-        return release_version(self.lower) <= version <= release_version(self.upper)
+        low, high = self.bounds()
+        return low <= version <= high
 
 
 class Advisory(BaseModel):
@@ -43,22 +53,19 @@ class Advisory(BaseModel):
 
     @model_validator(mode="after")
     def validate_source_digests(self):
-        import re as _re
-
         if len(self.source_sha256) != len(self.sources):
             raise ValueError("source_sha256 count must match sources")
         for digest in self.source_sha256:
-            if not _re.fullmatch(r"[0-9a-f]{64}", digest):
+            if not _SHA256_RE.fullmatch(digest):
                 raise ValueError("Invalid source SHA-256 digest format")
         return self
 
     @model_validator(mode="after")
     def disjoint_ranges(self):
         for a in self.affected:
+            a_low, a_high = a.bounds()
             for b in self.fixed:
-                if not (
-                    release_version(a.upper) < release_version(b.lower)
-                    or release_version(b.upper) < release_version(a.lower)
-                ):
+                b_low, b_high = b.bounds()
+                if not (a_high < b_low or b_high < a_low):
                     raise ValueError("Overlapping affected/fixed intervals")
         return self

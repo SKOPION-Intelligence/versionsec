@@ -1,4 +1,4 @@
-# ForgeGuard 0.5.0rc1 — Multi-Forge Preview
+# ForgeGuard 0.5.0rc1 - Multi-Forge Preview
 
 Candidate scope: Gitea and Forgejo provider implementations, finite version
 advisory catalogs, policy intent, profiles, closed offline configuration snapshots,

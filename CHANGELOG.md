@@ -151,7 +151,7 @@ Control Plane Hardening.
   `not_applicable` instead of re-penalizing one root cause five times.
 - Runner qualification targets: Gitea Runner 3.4.2 and Forgejo Runner 13.0.0 / 13.1.0,
   each independently verified via the exact, checksum-verified official release binary's
-  own `--version` and `generate-config` output — see [docs/UPSTREAM.md](docs/UPSTREAM.md).
+  own `--version` and `generate-config` output; see [docs/UPSTREAM.md](docs/UPSTREAM.md).
 - `forgeguard.config-snapshot.v1` is unchanged; 0.5.0 config-review snapshots remain valid.
 - Add `docs/RUNNER_REVIEW.md`; update README, CHECKS.md, PROVIDERS.md, UPSTREAM.md.
 

@@ -33,7 +33,7 @@ REQUIRED_FIELDS = [
 
 
 def manifest():
-    return json.loads((SOURCES / "manifest.json").read_text())
+    return json.loads((SOURCES / "manifest.json").read_text(encoding="utf-8"))
 
 
 def test_manifest_entries_hash_exact_frozen_bytes():

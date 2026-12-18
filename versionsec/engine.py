@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Literal
 
 from .advisories.evaluator import catalog, evaluate
 from .assessment import Assessment, EvidenceFinding, Identity
@@ -38,22 +39,24 @@ def identify(
     normalized = ".".join(map(str, parsed)) if parsed else None
     declared_parsed = provider.normalize_version(declared) if provider else None
     observed_parsed = provider.normalize_version(observed) if provider else None
-    version_conflict = bool(
-        declared
-        and observed
-        and (
-            declared_parsed is None
-            or observed_parsed is None
-            or declared_parsed != observed_parsed
-        )
-    )
-    support = (
-        "unknown"
-        if not product or not normalized
-        else (
-            "qualified" if normalized in provider.qualified_versions else "unsupported"
-        )
-    )
+    if declared and observed:
+        if provider is not None:
+            version_conflict = (
+                declared_parsed is None
+                or observed_parsed is None
+                or declared_parsed != observed_parsed
+            )
+        else:
+            version_conflict = declared.strip() != observed.strip()
+    else:
+        version_conflict = False
+    support: Literal["qualified", "unsupported", "unknown"]
+    if provider is None or not normalized:
+        support = "unknown"
+    elif normalized in provider.qualified_versions:
+        support = "qualified"
+    else:
+        support = "unsupported"
     return Identity(
         declared_product=product,
         declared_version_marker=declared_marker,
@@ -202,7 +205,7 @@ async def assess(
                 if isinstance(candidate, str) and candidate.strip():
                     observed = candidate.strip()
             except (ValueError, TypeError):
-                pass
+                observed = None
     identity = identify(product, known_version, observed)
     target = Target(
         url=client.base,

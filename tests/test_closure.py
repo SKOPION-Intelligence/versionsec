@@ -1,6 +1,7 @@
 import itertools
 import json
 import socket
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -24,14 +25,28 @@ def offline_only(monkeypatch):
         raise AssertionError("Unexpected network")
 
     monkeypatch.setattr(socket, "getaddrinfo", deny)
-    monkeypatch.setattr(socket.socket, "connect", deny)
+    if sys.platform == "win32":
+        orig_connect = socket.socket.connect
+
+        def win_loopback_only(sock, address):
+            if (
+                isinstance(address, tuple)
+                and address
+                and address[0] in {"127.0.0.1", "::1"}
+            ):
+                return orig_connect(sock, address)
+            raise AssertionError("Unexpected network")
+
+        monkeypatch.setattr(socket.socket, "connect", win_loopback_only)
+    else:
+        monkeypatch.setattr(socket.socket, "connect", deny)
 
     class FrozenDatetime(datetime):
         @classmethod
         def now(cls, tz=None):
             return CLOCK
 
-    monkeypatch.setattr("forgeguard.engine.datetime", FrozenDatetime)
+    monkeypatch.setattr("versionsec.engine.datetime", FrozenDatetime)
 
 
 @pytest.mark.parametrize("name", list(cases()))
@@ -45,12 +60,11 @@ def test_real_engine_matches_frozen_full_golden(name, offline_only):
     assert datetime.fromisoformat(timestamp) == CLOCK
     assert result.normalized() == expected.normalized()
     assert json.loads(render_json(result)) == expected.model_dump(mode="json")
-    assert (
-        render_markdown(result)
-        == (ROOT / "examples" / ("golden-" + name + ".md")).read_text()
-    )
+    assert render_markdown(result) == (
+        ROOT / "examples" / ("golden-" + name + ".md")
+    ).read_text(encoding="utf-8")
     assert to_sarif(result) == json.loads(
-        (ROOT / "examples" / ("golden-" + name + ".sarif")).read_text()
+        (ROOT / "examples" / ("golden-" + name + ".sarif")).read_text(encoding="utf-8")
     )
     from test_multiforge import validate
 

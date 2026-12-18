@@ -29,7 +29,8 @@ def release_version(raw: str | None) -> tuple[int, int, int] | None:
     if not match:
         return None
     try:
-        return tuple(map(int, match.groups()))
+        g1, g2, g3 = match.groups()
+        return (int(g1), int(g2), int(g3))
     except ValueError:
         return None
 
@@ -45,8 +46,8 @@ class RunnerInfo:
 @dataclass(frozen=True)
 class Setting:
     key: str
-    values: tuple[object, ...]
-    default: object
+    values: tuple[bool | str, ...]
+    default: bool | str
     source: str
 
 
@@ -88,16 +89,17 @@ class ProviderBase:
 
 
 def common_settings(source: str) -> tuple[Setting, ...]:
-    return tuple(
-        Setting(k, (False, True), False, source)
-        for k in (
-            "service.DISABLE_REGISTRATION",
-            "service.REGISTER_EMAIL_CONFIRM",
-            "service.REGISTER_MANUAL_CONFIRM",
-            "service.REQUIRE_SIGNIN_VIEW",
-            "repository.FORCE_PRIVATE",
-        )
-    ) + (
+    return (
+        *(
+            Setting(k, (False, True), False, source)
+            for k in (
+                "service.DISABLE_REGISTRATION",
+                "service.REGISTER_EMAIL_CONFIRM",
+                "service.REGISTER_MANUAL_CONFIRM",
+                "service.REQUIRE_SIGNIN_VIEW",
+                "repository.FORCE_PRIVATE",
+            )
+        ),
         Setting(
             "repository.DEFAULT_PRIVATE", ("last", "private", "public"), "last", source
         ),

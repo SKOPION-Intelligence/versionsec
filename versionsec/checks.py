@@ -26,7 +26,8 @@ def _semver(version: str | None) -> tuple[int, int, int] | None:
     if match is None:
         return None
     try:
-        return tuple(int(part) for part in match.groups())  # type: ignore[return-value]
+        g1, g2, g3 = match.groups()
+        return (int(g1), int(g2), int(g3))
     except ValueError:
         return None
 
@@ -34,7 +35,9 @@ def _semver(version: str | None) -> tuple[int, int, int] | None:
 def _is_vulnerable(version: str | None) -> bool | None:
     """Return whether a confirmed Gitea version is below the first fixed release."""
     parsed, fixed = _semver(version), _semver(FIXED_VERSION)
-    return None if parsed is None else parsed < fixed
+    if parsed is None or fixed is None:
+        return None
+    return parsed < fixed
 
 
 def _looks_like_forgejo(version: str | None) -> bool:

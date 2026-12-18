@@ -25,7 +25,7 @@ the CLI never echoes the rejected input or the underlying validation error text.
 | `instance_alias` / `runner_alias` | Non-identifying aliases, not real hostnames or usernames |
 | `snapshot_at` / `provenance` | Timezone-aware timestamp and a free-text provenance note |
 | `runner_scope` | `dedicated` or `shared` across repos/orgs |
-| `workload_trust` | `trusted-only` or `mixed-untrusted` — drives severity, see below |
+| `workload_trust` | `trusted-only` or `mixed-untrusted` (drives severity, see below) |
 | `ephemeral` | `ephemeral`, `once`, or `persistent` registration mode |
 | `execution_engine` | `docker`, `lxc`, `host`, or `plugin` (label type) |
 | `privileged` | `container.privileged` |
@@ -46,13 +46,13 @@ their exact upstream citations.
 `trusted-only` and `FAIL` under `mixed-untrusted` for `FG-RUNNER-EXECUTION` (host label),
 `FG-RUNNER-PRIVILEGED`, `FG-RUNNER-VOLUMES` (broad allow pattern), `FG-RUNNER-DOCKER`
 (host-daemon-exposed-to-job), and `FG-RUNNER-NETWORK` (host networking). A newer runner version
-is never asserted to be more secure by itself — `FG-RUNNER-VERSION` only reports version
+is never asserted to be more secure by itself: `FG-RUNNER-VERSION` only reports version
 provenance and cites the exact, version-gated upstream facts that apply.
 
 ## No double-penalty for one root cause
 
 When `execution_engine` is `host`, there is no container to be privileged, mount a volume into,
-expose a Docker socket to, or isolate on the network — so `FG-RUNNER-PRIVILEGED`,
+expose a Docker socket to, or isolate on the network, so `FG-RUNNER-PRIVILEGED`,
 `FG-RUNNER-VOLUMES`, `FG-RUNNER-DOCKER`, and `FG-RUNNER-NETWORK` are `not_applicable` and only
 `FG-RUNNER-EXECUTION` scores the single root cause. `FG-RUNNER-PLUGIN` is `not_applicable`
 unless the declared `runner_product`/`runner_version` actually supports the plugin engine

@@ -6,9 +6,10 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from .assessment import EvidenceFinding
 from .engine import finding, identify, result_for
 from .models import EvidenceState, Status, Target
-from .providers.base import release_version
+from .providers.base import ForgeProvider, release_version
 from .providers.registry import get_provider
 
 _RUNNER_PRODUCT_FOR = {"gitea": "gitea-runner", "forgejo": "forgejo-runner"}
@@ -133,35 +134,17 @@ def _severity_for(strict_when_untrusted: bool, workload_trust: str) -> Status:
     return Status.FAIL if workload_trust == "mixed-untrusted" else Status.WARN
 
 
-def review(snapshot: RunnerSnapshot, *, now=None):
-    provider = get_provider(snapshot.product)
-    identity = identify(snapshot.product, snapshot.server_version, None)
-    moment = now or datetime.now(UTC)
-    if moment.tzinfo is None:
-        raise ValueError("Evaluation timestamp must be timezone-aware")
-    age = (moment - datetime.fromisoformat(snapshot.snapshot_at)).total_seconds()
-    fresh = 0 <= age <= 30 * 86400
-    server_supported = (
-        identity.support == "qualified"
-        and not identity.product_conflict
-        and not identity.version_conflict
-    )
-    runner_parsed = release_version(snapshot.runner_version)
+def _review_version(
+    snapshot: RunnerSnapshot,
+    provider: ForgeProvider,
+    runner_parsed: tuple[int, int, int] | None,
+    contained: bool,
+    reason_suffix: str,
+) -> EvidenceFinding:
     runner_qualified = (
         snapshot.runner_version.strip().lstrip("v")
         in provider.runner.qualified_versions
     )
-    contained = fresh and server_supported
-    reason_suffix = ""
-    if not fresh:
-        reason_suffix += " Snapshot is stale (over 30 days) or from the future."
-    if not server_supported:
-        reason_suffix += " Server product/version is outside the qualified mapping."
-
-    findings = []
-    host_mode = snapshot.execution_engine == "host"
-
-    # FG-RUNNER-VERSION
     version_complete = contained and runner_parsed is not None
     version_notes = []
     if (
@@ -182,36 +165,40 @@ def review(snapshot: RunnerSnapshot, *, now=None):
             "Runner >=13.0.0 removes implicit DOCKER_USERNAME/DOCKER_PASSWORD registry "
             "auth and the add-path/set-output/set-env workflow commands."
         )
-    findings.append(
-        finding(
-            "FG-RUNNER-VERSION",
-            "Runner version provenance",
-            {
-                "runner_product": snapshot.runner_product,
-                "runner_version": snapshot.runner_version,
-                "qualified": runner_qualified,
-                "notes": version_notes,
-            },
-            "Runner version is within the qualified list for this provider.",
-            scope="operator-snapshot",
-            source="operator-declared",
-            status=Status.INFO,
-            state=EvidenceState.ASSESSED
+    return finding(
+        "FG-RUNNER-VERSION",
+        "Runner version provenance",
+        {
+            "runner_product": snapshot.runner_product,
+            "runner_version": snapshot.runner_version,
+            "qualified": runner_qualified,
+            "notes": version_notes,
+        },
+        "Runner version is within the qualified list for this provider.",
+        scope="operator-snapshot",
+        source="operator-declared",
+        status=Status.INFO,
+        state=EvidenceState.ASSESSED
+        if version_complete
+        else EvidenceState.INDETERMINATE,
+        applicability="applicable" if version_complete else "undetermined",
+        reason=(
+            "Version identification only; a newer runner version is not itself "
+            "asserted to be more secure." + reason_suffix
             if version_complete
-            else EvidenceState.INDETERMINATE,
-            applicability="applicable" if version_complete else "undetermined",
-            reason=(
-                "Version identification only; a newer runner version is not itself "
-                "asserted to be more secure." + reason_suffix
-                if version_complete
-                else "Runner version could not be parsed or is outside the qualified "
-                "list." + reason_suffix
-            ),
-            references=(provider.runner.security_source,),
-        )
+            else "Runner version could not be parsed or is outside the qualified "
+            "list." + reason_suffix
+        ),
+        references=(provider.runner.security_source,),
     )
 
-    # FG-RUNNER-EXECUTION
+
+def _review_execution(
+    snapshot: RunnerSnapshot,
+    provider: ForgeProvider,
+    contained: bool,
+    reason_suffix: str,
+) -> EvidenceFinding:
     exec_status = {
         "host": _severity_for(True, snapshot.workload_trust),
         "lxc": _severity_for(True, snapshot.workload_trust)
@@ -226,26 +213,32 @@ def review(snapshot: RunnerSnapshot, *, now=None):
         "docker": "docker label provides container isolation; strength depends on privileged/volumes/network below.",
         "plugin": "plugin execution engine is an alpha-stability gRPC protocol with no stability guarantee.",
     }[snapshot.execution_engine]
-    findings.append(
-        finding(
-            "FG-RUNNER-EXECUTION",
-            "Execution engine isolation level",
-            {
-                "execution_engine": snapshot.execution_engine,
-                "workload_trust": snapshot.workload_trust,
-            },
-            "docker (or a fully isolated plugin engine) with trust boundary matching declared workload_trust.",
-            scope="operator-snapshot",
-            source="operator-declared",
-            status=exec_status if contained else Status.INFO,
-            state=EvidenceState.ASSESSED if contained else EvidenceState.INDETERMINATE,
-            applicability="applicable" if contained else "undetermined",
-            reason=exec_notes + reason_suffix,
-            references=(provider.runner.config_source,),
-        )
+    return finding(
+        "FG-RUNNER-EXECUTION",
+        "Execution engine isolation level",
+        {
+            "execution_engine": snapshot.execution_engine,
+            "workload_trust": snapshot.workload_trust,
+        },
+        "docker (or a fully isolated plugin engine) with trust boundary matching declared workload_trust.",
+        scope="operator-snapshot",
+        source="operator-declared",
+        status=exec_status if contained else Status.INFO,
+        state=EvidenceState.ASSESSED if contained else EvidenceState.INDETERMINATE,
+        applicability="applicable" if contained else "undetermined",
+        reason=exec_notes + reason_suffix,
+        references=(provider.runner.config_source,),
     )
 
-    # FG-RUNNER-PRIVILEGED
+
+def _review_privileged(
+    snapshot: RunnerSnapshot,
+    provider: ForgeProvider,
+    runner_parsed: tuple[int, int, int] | None,
+    contained: bool,
+    host_mode: bool,
+    reason_suffix: str,
+) -> EvidenceFinding:
     priv_applicable = contained and not host_mode
     priv_status = (
         _severity_for(snapshot.privileged, snapshot.workload_trust)
@@ -284,23 +277,28 @@ def review(snapshot: RunnerSnapshot, *, now=None):
             if host_mode
             else priv_reason
         ) + reason_suffix
-    findings.append(
-        finding(
-            "FG-RUNNER-PRIVILEGED",
-            "Privileged container mode",
-            {"privileged": snapshot.privileged},
-            "container.privileged=false unless Docker-in-Docker is explicitly required and isolated.",
-            scope="operator-snapshot",
-            source="operator-declared",
-            status=priv_status,
-            state=priv_state,
-            applicability=priv_app,
-            reason=priv_text,
-            references=(provider.runner.config_source,),
-        )
+    return finding(
+        "FG-RUNNER-PRIVILEGED",
+        "Privileged container mode",
+        {"privileged": snapshot.privileged},
+        "container.privileged=false unless Docker-in-Docker is explicitly required and isolated.",
+        scope="operator-snapshot",
+        source="operator-declared",
+        status=priv_status,
+        state=priv_state,
+        applicability=priv_app,
+        reason=priv_text,
+        references=(provider.runner.config_source,),
     )
 
-    # FG-RUNNER-VOLUMES
+
+def _review_volumes(
+    snapshot: RunnerSnapshot,
+    provider: ForgeProvider,
+    contained: bool,
+    host_mode: bool,
+    reason_suffix: str,
+) -> EvidenceFinding:
     vol_applicable = contained and not host_mode
     broad = _broad_volumes(snapshot.valid_volumes)
     vol_status = (
@@ -329,23 +327,28 @@ def review(snapshot: RunnerSnapshot, *, now=None):
             if host_mode
             else vol_msg
         ) + reason_suffix
-    findings.append(
-        finding(
-            "FG-RUNNER-VOLUMES",
-            "Host volume mount allowlist",
-            {"valid_volumes": snapshot.valid_volumes, "broad_patterns": broad},
-            "valid_volumes is empty or a narrow, explicit allowlist; no wildcard-root pattern.",
-            scope="operator-snapshot",
-            source="operator-declared",
-            status=vol_status,
-            state=vol_state,
-            applicability=vol_app,
-            reason=vol_text,
-            references=(provider.runner.config_source,),
-        )
+    return finding(
+        "FG-RUNNER-VOLUMES",
+        "Host volume mount allowlist",
+        {"valid_volumes": snapshot.valid_volumes, "broad_patterns": broad},
+        "valid_volumes is empty or a narrow, explicit allowlist; no wildcard-root pattern.",
+        scope="operator-snapshot",
+        source="operator-declared",
+        status=vol_status,
+        state=vol_state,
+        applicability=vol_app,
+        reason=vol_text,
+        references=(provider.runner.config_source,),
     )
 
-    # FG-RUNNER-DOCKER
+
+def _review_docker(
+    snapshot: RunnerSnapshot,
+    provider: ForgeProvider,
+    contained: bool,
+    host_mode: bool,
+    reason_suffix: str,
+) -> EvidenceFinding:
     docker_applicable = contained and not host_mode
     docker_status_map = {
         "not-exposed": Status.PASS,
@@ -378,25 +381,30 @@ def review(snapshot: RunnerSnapshot, *, now=None):
         docker_state = EvidenceState.INDETERMINATE
         docker_app = "undetermined"
         docker_text = docker_msg + reason_suffix
-    findings.append(
-        finding(
-            "FG-RUNNER-DOCKER",
-            "Docker socket exposure to job containers",
-            {"docker_socket": snapshot.docker_socket},
-            "not-exposed, dedicated-dind, or rootless-dind; the host daemon socket is not mounted into job containers.",
-            scope="operator-snapshot",
-            source="operator-declared",
-            status=docker_status_map[snapshot.docker_socket]
-            if docker_applicable
-            else Status.INFO,
-            state=docker_state,
-            applicability=docker_app,
-            reason=docker_text,
-            references=(provider.runner.config_source,),
-        )
+    return finding(
+        "FG-RUNNER-DOCKER",
+        "Docker socket exposure to job containers",
+        {"docker_socket": snapshot.docker_socket},
+        "not-exposed, dedicated-dind, or rootless-dind; the host daemon socket is not mounted into job containers.",
+        scope="operator-snapshot",
+        source="operator-declared",
+        status=docker_status_map[snapshot.docker_socket]
+        if docker_applicable
+        else Status.INFO,
+        state=docker_state,
+        applicability=docker_app,
+        reason=docker_text,
+        references=(provider.runner.config_source,),
     )
 
-    # FG-RUNNER-NETWORK
+
+def _review_network(
+    snapshot: RunnerSnapshot,
+    provider: ForgeProvider,
+    contained: bool,
+    host_mode: bool,
+    reason_suffix: str,
+) -> EvidenceFinding:
     net_applicable = contained and not host_mode
     net_status = {
         "isolated": Status.PASS,
@@ -424,51 +432,59 @@ def review(snapshot: RunnerSnapshot, *, now=None):
             if host_mode
             else net_msg
         ) + reason_suffix
-    findings.append(
-        finding(
-            "FG-RUNNER-NETWORK",
-            "Job container network mode",
-            {"network": snapshot.network},
-            "isolated (default per-job network) rather than host networking.",
-            scope="operator-snapshot",
-            source="operator-declared",
-            status=net_status if net_applicable else Status.INFO,
-            state=net_state,
-            applicability=net_app,
-            reason=net_text,
-            references=(provider.runner.config_source,),
-        )
+    return finding(
+        "FG-RUNNER-NETWORK",
+        "Job container network mode",
+        {"network": snapshot.network},
+        "isolated (default per-job network) rather than host networking.",
+        scope="operator-snapshot",
+        source="operator-declared",
+        status=net_status if net_applicable else Status.INFO,
+        state=net_state,
+        applicability=net_app,
+        reason=net_text,
+        references=(provider.runner.config_source,),
     )
 
-    # FG-RUNNER-EPHEMERAL
+
+def _review_ephemeral(
+    snapshot: RunnerSnapshot,
+    provider: ForgeProvider,
+    contained: bool,
+    reason_suffix: str,
+) -> EvidenceFinding:
     ephemeral_status = {
         "ephemeral": Status.PASS,
         "once": Status.INFO,
         "persistent": Status.INFO,
     }[snapshot.ephemeral]
-    findings.append(
-        finding(
-            "FG-RUNNER-EPHEMERAL",
-            "Runner credential/registration lifetime",
-            {"ephemeral": snapshot.ephemeral},
-            "ephemeral (server-enforced single job, credential revoked after assignment) as a defense-in-depth property.",
-            scope="operator-snapshot",
-            source="operator-declared",
-            status=ephemeral_status if contained else Status.INFO,
-            state=EvidenceState.ASSESSED if contained else EvidenceState.INDETERMINATE,
-            applicability="applicable" if contained else "undetermined",
-            reason=(
-                "Absence of ephemeral mode is not itself a vulnerability; it is a "
-                "credential-lifetime/defense-in-depth property. 'once' stops after one "
-                "job but the registration credential remains valid; only 'ephemeral' is "
-                "server-enforced and revokes the credential on assignment."
-                + reason_suffix
-            ),
-            references=(provider.runner.config_source,),
-        )
+    return finding(
+        "FG-RUNNER-EPHEMERAL",
+        "Runner credential/registration lifetime",
+        {"ephemeral": snapshot.ephemeral},
+        "ephemeral (server-enforced single job, credential revoked after assignment) as a defense-in-depth property.",
+        scope="operator-snapshot",
+        source="operator-declared",
+        status=ephemeral_status if contained else Status.INFO,
+        state=EvidenceState.ASSESSED if contained else EvidenceState.INDETERMINATE,
+        applicability="applicable" if contained else "undetermined",
+        reason=(
+            "Absence of ephemeral mode is not itself a vulnerability; it is a "
+            "credential-lifetime/defense-in-depth property. 'once' stops after one "
+            "job but the registration credential remains valid; only 'ephemeral' is "
+            "server-enforced and revokes the credential on assignment." + reason_suffix
+        ),
+        references=(provider.runner.config_source,),
     )
 
-    # FG-RUNNER-PLUGIN
+
+def _review_plugin(
+    snapshot: RunnerSnapshot,
+    provider: ForgeProvider,
+    runner_parsed: tuple[int, int, int] | None,
+    contained: bool,
+    reason_suffix: str,
+) -> EvidenceFinding:
     plugin_supported = (
         snapshot.runner_product == "forgejo-runner"
         and runner_parsed is not None
@@ -505,24 +521,58 @@ def review(snapshot: RunnerSnapshot, *, now=None):
         plugin_state = EvidenceState.INFORMATIONAL
         plugin_app = "not_applicable"
         plugin_reason = "Plugin engine unused or not supported by this runner_product/runner_version."
-    findings.append(
-        finding(
-            "FG-RUNNER-PLUGIN",
-            "Experimental plugin execution engine usage",
-            {
-                "plugin_usage": snapshot.plugin_usage,
-                "plugin_supported": plugin_supported,
-            },
-            "unused, or explicitly acknowledged as an alpha-stability trust boundary.",
-            scope="operator-snapshot",
-            source="operator-declared",
-            status=plugin_status if plugin_applicable else Status.INFO,
-            state=plugin_state,
-            applicability=plugin_app,
-            reason=plugin_reason,
-            references=(provider.runner.security_source,),
-        )
+    return finding(
+        "FG-RUNNER-PLUGIN",
+        "Experimental plugin execution engine usage",
+        {
+            "plugin_usage": snapshot.plugin_usage,
+            "plugin_supported": plugin_supported,
+        },
+        "unused, or explicitly acknowledged as an alpha-stability trust boundary.",
+        scope="operator-snapshot",
+        source="operator-declared",
+        status=plugin_status if plugin_applicable else Status.INFO,
+        state=plugin_state,
+        applicability=plugin_app,
+        reason=plugin_reason,
+        references=(provider.runner.security_source,),
     )
+
+
+def review(snapshot: RunnerSnapshot, *, now=None):
+    provider = get_provider(snapshot.product)
+    identity = identify(snapshot.product, snapshot.server_version, None)
+    moment = now or datetime.now(UTC)
+    if moment.tzinfo is None:
+        raise ValueError("Evaluation timestamp must be timezone-aware")
+    age = (moment - datetime.fromisoformat(snapshot.snapshot_at)).total_seconds()
+    fresh = 0 <= age <= 30 * 86400
+    server_supported = (
+        identity.support == "qualified"
+        and not identity.product_conflict
+        and not identity.version_conflict
+    )
+    runner_parsed = release_version(snapshot.runner_version)
+    contained = fresh and server_supported
+    reason_suffix = ""
+    if not fresh:
+        reason_suffix += " Snapshot is stale (over 30 days) or from the future."
+    if not server_supported:
+        reason_suffix += " Server product/version is outside the qualified mapping."
+
+    host_mode = snapshot.execution_engine == "host"
+    findings = [
+        _review_version(snapshot, provider, runner_parsed, contained, reason_suffix),
+        _review_execution(snapshot, provider, contained, reason_suffix),
+        _review_privileged(
+            snapshot, provider, runner_parsed, contained, host_mode, reason_suffix
+        ),
+        _review_volumes(snapshot, provider, contained, host_mode, reason_suffix),
+        _review_docker(snapshot, provider, contained, host_mode, reason_suffix),
+        _review_network(snapshot, provider, contained, host_mode, reason_suffix),
+        _review_ephemeral(snapshot, provider, contained, reason_suffix),
+        _review_plugin(snapshot, provider, runner_parsed, contained, reason_suffix),
+    ]
 
     return result_for(
         identity,

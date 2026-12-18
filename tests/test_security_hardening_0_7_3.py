@@ -244,7 +244,9 @@ def test_sarif_runner_alias_fingerprint_and_logical_location_separation():
     sarif2 = to_sarif(runner_review(s2, now=NOW))
 
     schema = json.loads(
-        files("versionsec").joinpath("schemas", "sarif-2.1.0.json").read_text()
+        files("versionsec")
+        .joinpath("schemas", "sarif-2.1.0.json")
+        .read_text(encoding="utf-8")
     )
     validator = jsonschema.validators.validator_for(schema)(schema)
     validator.validate(sarif1)
@@ -265,7 +267,7 @@ def test_sarif_runner_alias_fingerprint_and_logical_location_separation():
 def test_workflow_and_preflight_hardening_invariants():
     from tools.release_preflight import ALLOWED_SOURCE_REFS, _observed_run
 
-    assert ALLOWED_SOURCE_REFS == {
+    assert set(ALLOWED_SOURCE_REFS) == {
         "refs/heads/release/versionsec-0.7.4-audit-hardening",
     }
     obs = _observed_run("SKOPION-Intelligence/versionsec", "123;id")

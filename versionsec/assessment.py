@@ -47,7 +47,7 @@ class Assessment(ScanResult):
     scoring_version: Literal["2"] = "2"
     identity: Identity
     catalog: dict
-    findings: list[EvidenceFinding]
+    findings: list[EvidenceFinding]  # type: ignore[assignment]
     skipped_checks: list[str]
     request_count: int
     limitations: list[str]

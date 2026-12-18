@@ -2,10 +2,10 @@
 
 ## Active Horizon (2026–2030)
 
-### 2026 Q4 Baseline — v0.7.4 (Shipped, builds on v0.7.3)
+### 2026 Q4 Baseline - v0.7.4 (Shipped, builds on v0.7.3)
 - Shipped PR `#83` (`ae5d4acf`) and `v0.7.4` (PR `#90`, `c6016baf`) security hardening across HTTP DNS pinning, expanded SSRF ranges, bounded decompression, exporter escaping, ReDoS-safe semver parsing, and offline hash-pinned `--no-build-isolation` CI (`487` tests, `93.17%` combined Python 3.12 CI coverage under `--cov-branch`, Sigstore `#77450980`, org-level 2FA enforced with secure methods required, OpenSSF Scorecard `8.2/10`, Best Practices `#14605` Passing `100%` / Silver `89%` / Gold `61%` / OSPS Baseline L1 `100%` [`24/24`: `23 Met`, `1 N/A`]).
 
-### Prior 2026 Q4 Stewardship Milestone — v0.7.3
+### Prior 2026 Q4 Stewardship Milestone - v0.7.3
 - Transferred repository stewardship to SKOPION Intelligence (`versionsec.com`), shipping the `versionsec` canonical CLI, `forgeguard==0.7.3` compatibility shim, `--deny-private` DNS/IP SSRF enforcement, `O_NOFOLLOW` descriptor checks, SARIF logical target/runner isolation, and `FG-CVE-60004`.
 - Attained OpenSSF Best Practices Passing (`#14605`, 67/67 criteria), OpenSSF Scorecard `8.1/10`, Sigstore Rekor `#77220424`, and attached `.sigstore.json` verification bundles to `v0.7.3` GitHub Releases.
 - Disclosed remaining structural deficits explicitly: 1 human maintainer (`Code-Review: 0`), unmeasured branch coverage, org-level 2FA enforcement disabled, unsigned git release tags, and no third-party security audit yet.
@@ -56,8 +56,6 @@ Separate Gitea and Forgejo providers, bounded profiles, exposure policy, offline
 Future work: additional qualified releases, reviewed advisory coverage, explicitly scoped runner/token controls. No SaaS, automatic remediation, customer-code scanning or additional forge provider is part of this milestone.
 
 ## Historical 0.2.2 roadmap
-
-# Roadmap
 
 Items below are planned and are not implemented in VersionSec 0.2.2 unless stated otherwise.
 

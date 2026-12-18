@@ -11,7 +11,7 @@ Each provider also carries a `RunnerInfo` (`runner`): the runner_product identif
 config/security source URLs used by `versionsec runner review` (see
 [runner review](RUNNER_REVIEW.md)). Runner field names (`privileged`, `valid_volumes`,
 `network`, `docker_host`) are identical between the two providers' `config.yaml`, but
-version-gated security semantics are not assumed to be identical — each check cites its own
+version-gated security semantics are not assumed to be identical; each check cites its own
 provider-specific evidence in [upstream evidence](UPSTREAM.md).
 
 The central client owns origin validation, authentication restrictions, budgets,

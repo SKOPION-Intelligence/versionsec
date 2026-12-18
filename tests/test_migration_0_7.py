@@ -171,7 +171,7 @@ def test_runner_review_still_works_after_rebrand(tmp_path, fresh_runner_snapshot
         ],
     )
     assert result.exit_code == 0, result.output
-    payload = json.loads((tmp_path / "runner_report.json").read_text())
+    payload = json.loads((tmp_path / "runner_report.json").read_text(encoding="utf-8"))
     assert payload["score"]["value"] == 100
     assert payload["tool"]["name"] == "VersionSec"
     ids = sorted(f["id"] for f in payload["findings"])
@@ -203,7 +203,7 @@ def test_stable_schema_identifiers_are_not_rebranded(tmp_path):
             str(out),
         ],
     )
-    payload = json.loads((tmp_path / "r.json").read_text())
+    payload = json.loads((tmp_path / "r.json").read_text(encoding="utf-8"))
     assert payload["schema_id"] == "forgeguard.assessment.v1"
     assert payload["tool"]["schema"] == "forgeguard.assessment.v1"
     for name in (
@@ -229,7 +229,7 @@ def test_sarif_driver_is_rebranded_but_rule_ids_are_stable(tmp_path):
             str(out),
         ],
     )
-    sarif = json.loads((tmp_path / "r.sarif").read_text())
+    sarif = json.loads((tmp_path / "r.sarif").read_text(encoding="utf-8"))
     driver = sarif["runs"][0]["tool"]["driver"]
     assert driver["name"] == "VersionSec"
     assert "versionsec" in driver["informationUri"]
@@ -249,7 +249,7 @@ def test_markdown_report_uses_new_brand(tmp_path):
             str(out),
         ],
     )
-    text = out.read_text()
+    text = out.read_text(encoding="utf-8")
     assert "VersionSec" in text
     assert "ForgeGuard" not in text
 
@@ -268,7 +268,9 @@ def test_no_unintended_active_forgeguard_branding_in_package():
     """
     offenders = []
     for path in sorted((ROOT / "versionsec").rglob("*.py")):
-        for number, line in enumerate(path.read_text().splitlines(), start=1):
+        for number, line in enumerate(
+            path.read_text(encoding="utf-8").splitlines(), start=1
+        ):
             if "forgeguard" not in line.lower():
                 continue
             if "forgeguard.assessment.v1" in line:

@@ -25,4 +25,6 @@ if __name__ == "__main__":
             ("md", render_markdown(result)),
             ("sarif", json.dumps(to_sarif(result), sort_keys=True, indent=2) + "\n"),
         ]:
-            (ROOT / "examples" / ("golden-" + name + "." + suffix)).write_text(text)
+            (ROOT / "examples" / ("golden-" + name + "." + suffix)).write_text(
+                text, encoding="utf-8"
+            )

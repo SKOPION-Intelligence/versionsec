@@ -52,7 +52,9 @@ async def execute_case(name, case):
 
 
 def cases():
-    return json.loads((ROOT / "tests/fixtures/golden-inputs.json").read_text())
+    return json.loads(
+        (ROOT / "tests/fixtures/golden-inputs.json").read_text(encoding="utf-8")
+    )
 
 
 def execute(name):
