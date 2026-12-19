@@ -23,7 +23,7 @@
       },
       "repositoryUrl": {
         "url": "https://github.com/SKOPION-Intelligence/versionsec",
-        "wellKnown": "https://github.com/SKOPION-Intelligence/versionsec/blob/main/.well-known/funding-manifest-urls"
+        "wellKnown": "https://github.com/SKOPION-Intelligence/versionsec/raw/main/.well-known/funding-manifest-urls"
       },
       "licenses": [
         "spdx:Apache-2.0"
