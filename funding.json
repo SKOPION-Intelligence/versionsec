@@ -1,0 +1,67 @@
+{
+  "$schema": "https://fundingjson.org/schema/v1.1.1.json",
+  "version": "v1.1.1",
+  "entity": {
+    "type": "organisation",
+    "role": "maintainer",
+    "name": "SKOPION Intelligence",
+    "email": "contact@versionsec.com",
+    "description": "Independent security engineering organization maintaining VersionSec, a read-only posture and runner auditor for self-hosted Gitea and Forgejo instances.",
+    "webpageUrl": {
+      "url": "https://versionsec.com",
+      "wellKnown": "https://versionsec.com/.well-known/funding-manifest-urls"
+    }
+  },
+  "projects": [
+    {
+      "guid": "versionsec",
+      "name": "VersionSec",
+      "description": "Read-only security posture review CLI for self-hosted Gitea and Forgejo servers, including offline app.ini and Actions runner configuration checks, embedded offline CVE catalogs, and SARIF 2.1.0 reporting.",
+      "webpageUrl": {
+        "url": "https://versionsec.com",
+        "wellKnown": "https://versionsec.com/.well-known/funding-manifest-urls"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/SKOPION-Intelligence/versionsec",
+        "wellKnown": "https://github.com/SKOPION-Intelligence/versionsec/blob/main/.well-known/funding-manifest-urls"
+      },
+      "licenses": [
+        "spdx:Apache-2.0"
+      ],
+      "tags": [
+        "security",
+        "appsec",
+        "devsecops",
+        "gitea",
+        "forgejo",
+        "sarif",
+        "python",
+        "cli"
+      ]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "direct-sponsorship-inquiry",
+        "type": "bank",
+        "address": "https://versionsec.com/#contact",
+        "description": "Direct institutional, public-sector, or enterprise sponsorship and maintenance invoicing (SEPA/wire on invoice via contact@versionsec.com or https://versionsec.com/#contact)."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "institutional-sponsorship",
+        "status": "active",
+        "name": "Institutional and Maintenance Sponsorship",
+        "description": "Supports ongoing maintenance, offline advisory catalog updates, Gitea/Forgejo compatibility qualification, and security hardening for the open-source Apache-2.0 CLI.",
+        "amount": 0,
+        "currency": "EUR",
+        "frequency": "other",
+        "channels": [
+          "direct-sponsorship-inquiry"
+        ]
+      }
+    ]
+  }
+}

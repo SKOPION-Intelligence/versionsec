@@ -1,0 +1,61 @@
+publiccodeYmlVersion: "0.4"
+name: VersionSec
+url: https://github.com/SKOPION-Intelligence/versionsec
+landingURL: https://versionsec.com
+softwareVersion: "0.7.6"
+releaseDate: "2026-12-18"
+platforms:
+  - linux
+  - mac
+  - windows
+categories:
+  - it-security
+  - it-development
+developmentStatus: stable
+softwareType: standalone/other
+legal:
+  license: Apache-2.0
+  mainCopyrightOwner: SKOPION Intelligence
+  repoOwner: SKOPION Intelligence
+maintenance:
+  type: internal
+  contacts:
+    - name: SKOPION Intelligence
+      email: contact@versionsec.com
+localisation:
+  localisationReady: false
+  availableLanguages:
+    - en
+description:
+  en:
+    localisedName: VersionSec
+    shortDescription: Read-only security posture and runner auditor for self-hosted Gitea and Forgejo instances
+    longDescription: >
+      VersionSec is a read-only security posture auditing CLI for self-hosted
+      Gitea and Forgejo deployments. It inspects publicly reachable instance
+      metadata alongside offline app.ini and Actions runner configuration
+      snapshots using 23 deterministic checks, embedded offline vulnerability
+      catalogs, and zero-trust posture scoring, exporting JSON and SARIF 2.1.0
+      reports for CI/CD gates and compliance review.
+    documentation: https://github.com/SKOPION-Intelligence/versionsec#readme
+    features:
+      - Read-only passive instance inspection and offline configuration snapshot auditing
+      - Actions runner security checks for Gitea and Forgejo setups
+      - Embedded offline CVE advisory catalogs requiring no runtime telemetry or outbound calls
+      - Deterministic JSON and SARIF 2.1.0 output validated against bundled schemas
+  de:
+    localisedName: VersionSec
+    shortDescription: Schreibgeschützter Sicherheits- und Runner-Auditor für selbstgehostete Gitea- und Forgejo-Instanzen
+    longDescription: >
+      VersionSec ist ein schreibgeschütztes CLI-Werkzeug zur Überprüfung des
+      Sicherheitsstatus selbstgehosteter Gitea- und Forgejo-Instanzen. Es prüft
+      erreichbare Instanzmetadaten sowie Offline-Snapshots von app.ini- und
+      Actions-Runner-Konfigurationen anhand von 23 deterministischen Regeln und
+      eingebetteten Offline-Schwachstellenkatalogen und exportiert JSON- sowie
+      SARIF-2.1.0-Berichte für CI/CD-Pipelines und Sicherheitsprüfungen.
+    documentation: https://github.com/SKOPION-Intelligence/versionsec#readme
+    features:
+      - Schreibgeschützte passive Instanzprüfung und Offline-Analyse von Konfigurations-Snapshots
+      - Sicherheitsregeln für Actions-Runner in Gitea- und Forgejo-Umgebungen
+      - Eingebettete Offline-Schwachstellenkataloge ohne Laufzeit-Telemetrie
+      - Deterministischer JSON- und SARIF-2.1.0-Export mit integrierter Schema-Validierung
