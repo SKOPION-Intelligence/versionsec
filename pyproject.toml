@@ -43,6 +43,7 @@ Changelog = "https://github.com/SKOPION-Intelligence/versionsec/blob/main/CHANGE
 Issues = "https://github.com/SKOPION-Intelligence/versionsec/issues"
 Discussions = "https://github.com/SKOPION-Intelligence/versionsec/discussions"
 Security = "https://github.com/SKOPION-Intelligence/versionsec/blob/main/SECURITY.md"
+Funding = "https://versionsec.com/funding.json"
 
 [project.scripts]
 versionsec = "versionsec.cli:main"
