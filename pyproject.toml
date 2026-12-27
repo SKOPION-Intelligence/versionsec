@@ -54,12 +54,12 @@ forgeguard = "versionsec.cli:main"
 dev = [
   "build==1.6.1",
   "pytest==9.2.0",
-  "ruff==0.17.7",
+  "ruff==0.17.8",
   "twine==7.0.0",
   "pytest-cov==7.1.0",
   "jsonschema==4.26.0",
-  "PyYAML==6.0.4",
-  "hypothesis==6.173.0",
+  "PyYAML==6.0.5",
+  "hypothesis==6.177.1",
   "mypy==2.5.0",
 ]
 
