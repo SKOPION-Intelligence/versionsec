@@ -2,7 +2,7 @@
 # libFuzzer and Atheris, which is why the fuzz harnesses are built here rather
 # than in a plain GitHub runner: Atheris has no wheel for this platform and
 # needs libFuzzer to build.
-FROM gcr.io/oss-fuzz-base/base-builder-python@sha256:a90e015e403ee65634d35172325978698c2547af67d04d1dc2fd92b621da8059
+FROM gcr.io/oss-fuzz-base/base-builder-python@sha256:305dcef4d002898941a92580ab0014cacecf6a6ea368abc9a9707cbf979e1c9d
 
 COPY . $SRC/versionsec
 WORKDIR $SRC/versionsec
